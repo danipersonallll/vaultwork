@@ -1,0 +1,17 @@
+# One-click deploy on Render: New > Blueprint > pick this repo.
+# Free web service; Render injects PORT. USDC_ISSUER=demo keeps the
+# judge demo clone-and-run (no Circle faucet captcha in the loop);
+# delete that env var to default to Circle testnet USDC.
+services:
+  - type: web
+    name: vaultwork
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: USDC_ISSUER
+        value: demo

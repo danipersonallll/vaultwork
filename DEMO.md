@@ -77,3 +77,47 @@ verifiable at `https://stellar.expert/explorer/testnet/tx/<hash>`.
 
 Final balances check out: client 675 USDC (1,000 − 250 − 75),
 freelancer 325 USDC (250 + 75) and +80 XLM of milestones.
+
+## v3 — wallet signing, proof links, receipts, Circle USDC trustline
+
+Run: `npm run smoke:v3` on 2026-12-13. Boots the real server
+(`USDC_ISSUER=demo`), drives everything over HTTP. Wallet signing is
+exercised exactly as Freighter does it: server builds unsigned XDR,
+the party signs the envelope client-side (local keypair standing in
+for the extension), signed XDR returns for co-sign + submit.
+
+- Client: `GBECMBG4LDTLK5G7BKK6ZWLLFIPIFWRJZW5YD6TT2FIKC64HPRVG34MR`
+- Freelancer: `GAOPLVTKSLCNGI3E7XTFZLENY2QQ355ZCFNND2FZ5V3TYPPER57PZ242`
+- Arbiter: `GD65SDWQJMPQPAXJIZWJ5NE4Z655WNWF3PTEFDOVG6HIKZ5EE7IDLPGT`
+
+### Approval escrow 100 USDC, wallet-co-signed milestone release
+
+- Escrow account: `GD37DIWZ5C5V6CGSUA3EKSWMJZFLFBIZ7TL3BIEERPOXEHTKNG4PFK3Z`
+  (shareable proof link: `/?escrow=GD37DIWZ5C5V6CGSUA3EKSWMJZFLFBIZ7TL3BIEERPOXEHTKNG4PFK3Z`)
+- Setup: `433809f75956b1b06eac234c178d6d0834de1012842dd14cd230b1f4006c4a2f`
+- Proof before release: status `locked`, 100 USDC in escrow ✔
+- 60 USDC milestone release, client wallet-signed + freelancer co-sign,
+  memo `VaultWork release`:
+  `f888a9a19fca6597210f6fabb966955b412cff99fe648c76f53c261c6945993d`
+- Proof after release: 40 USDC still locked ✔
+- Reputation receipt for that tx: payment 60 USDC escrow → freelancer,
+  ledger 6231260, digest
+  `142df4346db62a988ff6f9444bd1161144b35ded4980e175df75c6225ae5aada` ✔
+
+### Time-lock escrow 25 XLM, wallet-signed claim
+
+- Balance ID: `000000001daa3e66ecb26c9d4cae6adfe027b74eb217a5e2f60a9df26dcbfbbe7f3e6df8`
+- Create: `6eedd5cf8c56b20544d0dd3a478841bbcac8358634069701318cb79b826b3699`
+- Proof link data: status `locked`, 25 XLM ✔
+- Freelancer claim, wallet-signed XDR submitted via `/api/tx/submit`:
+  `b1c96f1fde3c4db56a03710ac613f811b078b9ee84fd591f67f56ba19ddffb92`
+
+### Circle testnet USDC trustline (real issuer)
+
+- Account: `GDNUPK752UABCIQHAP2NQSSPF2QB7LU4OAY2DQUUFZKI7FTX3IBCE2SH`
+- Trustline to `USDC:GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`
+  (Circle's official testnet issuer):
+  `5bdb90237864732eaf23b6c392b205e9bdba4fe0b9cb9a257f081df46a8d22f8`
+- Funding that trustline needs the Circle faucet (web captcha, no API),
+  which is why the one-click demo defaults to `USDC_ISSUER=demo` on
+  Render while the code default is Circle. See README.

@@ -22,8 +22,10 @@ import {
   BASE_FEE,
   Claimant,
   Keypair,
+  Memo,
   Networks,
   Operation,
+  Transaction,
   TransactionBuilder,
   getClaimableBalanceIdFromResult,
   xdr,
@@ -120,20 +122,60 @@ export async function createFundedAccount() {
  * sourceKp only identifies the account and must NOT be passed as signer —
  * use submitTx with signers explicitly).
  */
-export async function submitTx({ source, operations, signers, horizonUrl = TESTNET_HORIZON }) {
+/**
+ * Build an unsigned transaction XDR. This is the wallet-signing path:
+ * the server builds, Freighter (or any wallet) signs client-side, the
+ * signed XDR comes back for submission. Secrets never leave the device.
+ * `sequence` is the source account's current sequence (string).
+ */
+export function buildTxXdr({ source, sequence, operations, memo }) {
   const sourcePub = typeof source === "string" ? source : source.publicKey();
-  const acct = await horizonGet(`/accounts/${sourcePub}`, horizonUrl);
-  if (!acct) throw new Error(`Account ${sourcePub} not found on testnet (fund it first)`);
-  const account = new Account(sourcePub, acct.sequence);
+  Keypair.fromPublicKey(sourcePub);
+  const account = new Account(sourcePub, String(sequence));
   const builder = new TransactionBuilder(account, {
     fee: String(Number(BASE_FEE) * Math.max(1, [].concat(operations).length)),
     networkPassphrase: Networks.TESTNET,
   });
   for (const op of [].concat(operations)) builder.addOperation(op);
-  const tx = builder.setTimeout(120).build();
+  if (memo) builder.addMemo(Memo.text(String(memo).slice(0, 28)));
+  return builder.setTimeout(300).build().toXDR();
+}
+
+/** Add one signature to an XDR envelope, return the new XDR. */
+export function addSignature(xdrEnvelope, secret) {
+  const tx = new Transaction(xdrEnvelope, Networks.TESTNET);
+  tx.sign(Keypair.fromSecret(secret));
+  return tx.toXDR();
+}
+
+/** Submit an already-signed XDR envelope to Horizon. */
+export async function submitSignedXdr(xdrEnvelope, horizonUrl = TESTNET_HORIZON) {
+  // Validate it parses as a testnet transaction before sending.
+  new Transaction(xdrEnvelope, Networks.TESTNET);
+  const res = await fetchRetry(`${horizonUrl}/transactions`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ tx: xdrEnvelope }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const codes = data?.extras?.result_codes;
+    const err = new Error(
+      codes ? `Stellar rejected: ${JSON.stringify(codes)}` : `Horizon HTTP ${res.status}`,
+    );
+    err.response = { status: res.status, data };
+    throw err;
+  }
+  return data;
+}
+
+export async function submitTx({ source, operations, signers, memo, horizonUrl = TESTNET_HORIZON }) {
+  const sourcePub = typeof source === "string" ? source : source.publicKey();
+  const acct = await horizonGet(`/accounts/${sourcePub}`, horizonUrl);
+  if (!acct) throw new Error(`Account ${sourcePub} not found on testnet (fund it first)`);
+  const unsigned = buildTxXdr({ source: sourcePub, sequence: acct.sequence, operations, memo });
+  const tx = new Transaction(unsigned, Networks.TESTNET);
   for (const kp of signers) tx.sign(kp);
-  // Submit via plain fetch: the SDK's bundled HTTP client can hang behind
-  // some proxies; Horizon's POST /transactions is a simple form post.
   const res = await fetchRetry(`${horizonUrl}/transactions`, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -281,4 +323,35 @@ export async function getBalances(publicKey, horizonUrl) {
     issuer: b.asset_type === "native" ? null : b.asset_issuer,
     balance: b.balance,
   }));
+}
+
+/**
+ * Build an unsigned claim/reclaim XDR for wallet signing (Freighter).
+ * Source is the claimant's own account; they sign in their wallet.
+ */
+export async function buildClaimTxXdr({ source, balanceId, horizonUrl = TESTNET_HORIZON }) {
+  Keypair.fromPublicKey(source);
+  if (!/^[0-9a-fA-F]{72}$/.test(balanceId)) throw new Error("Invalid claimable balance id");
+  const acct = await horizonGet(`/accounts/${source}`, horizonUrl);
+  if (!acct) throw new Error(`Account ${source} not found on testnet (fund it first)`);
+  return {
+    xdr: buildTxXdr({
+      source,
+      sequence: acct.sequence,
+      operations: Operation.claimClaimableBalance({ balanceId }),
+      memo: "VaultWork claim",
+    }),
+    networkPassphrase: Networks.TESTNET,
+    source,
+    balanceId,
+  };
+}
+
+/** Fetch a transaction + its operations from Horizon (for receipts). */
+export async function getTransaction(txHash, horizonUrl = TESTNET_HORIZON) {
+  if (!/^[0-9a-fA-F]{64}$/.test(txHash)) throw new Error("Invalid transaction hash");
+  const tx = await horizonGet(`/transactions/${txHash}`, horizonUrl);
+  if (!tx) return null;
+  const ops = await horizonGet(`/transactions/${txHash}/operations?limit=50`, horizonUrl);
+  return { tx, operations: ops?._embedded?.records ?? [] };
 }

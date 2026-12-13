@@ -80,3 +80,46 @@ export function splitMilestones(total, percents) {
     return (part / 1e7).toFixed(7).replace(/\.?0+$/, "");
   });
 }
+
+/** Circle's official USDC issuer on Stellar testnet (Circle docs). */
+export const CIRCLE_TESTNET_USDC_ISSUER =
+  "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
+/** Circle's testnet faucet (web + captcha, no API). */
+export const CIRCLE_FAUCET_URL = "https://faucet.circle.com";
+
+/**
+ * Which USDC the demo uses, from the USDC_ISSUER env var:
+ *   unset / "circle"  -> Circle's official testnet USDC issuer (default).
+ *                        Real asset; fund via the Circle faucet (captcha,
+ *                        no API), the app only adds the trustline.
+ *   "demo"            -> runtime-issued test asset, clone-and-run with
+ *                        zero external accounts (v2 behaviour).
+ *   "G..."            -> any custom issuer you control.
+ * Pure function, unit-tested.
+ */
+export function resolveUsdcConfig(env = process.env) {
+  const raw = (env.USDC_ISSUER ?? "").trim();
+  if (raw === "" || raw.toLowerCase() === "circle") {
+    return {
+      mode: "circle",
+      asset: { code: "USDC", issuer: CIRCLE_TESTNET_USDC_ISSUER },
+      faucetUrl: CIRCLE_FAUCET_URL,
+      note: "Circle testnet USDC. Fund accounts at the Circle faucet (web captcha, no API); the app adds the trustline.",
+    };
+  }
+  if (raw.toLowerCase() === "demo") {
+    return {
+      mode: "demo",
+      asset: null, // issuer account is created at runtime
+      faucetUrl: null,
+      note: "Runtime-issued demo USDC (worthless test asset) so clone-and-run needs no external accounts.",
+    };
+  }
+  Keypair.fromPublicKey(raw); // throws on malformed issuer
+  return {
+    mode: "custom",
+    asset: { code: "USDC", issuer: raw },
+    faucetUrl: null,
+    note: "Custom USDC issuer from USDC_ISSUER env var.",
+  };
+}

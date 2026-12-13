@@ -79,9 +79,13 @@
       <p class="tag" data-i18n="tag"></p>
       <span class="badge" data-i18n="badge"></span>
     </div>
-    <div class="lang">
-      <button id="langEn" class="on">EN</button>
-      <button id="langId">ID</button>
+    <div>
+      <div class="lang">
+        <button id="langEn" class="on">EN</button>
+        <button id="langId">ID</button>
+      </div>
+      <button class="act secondary" id="connectWallet" style="margin-top:10px" data-i18n="walletB"></button>
+      <p class="mono" id="walletInfo"></p>
     </div>
   </header>
 
@@ -131,6 +135,7 @@
       <button class="act mint" id="release" disabled data-i18n="releaseB"></button>
       <button class="act secondary" id="refund" disabled data-i18n="refundB"></button>
       <button class="act secondary" id="solo" disabled data-i18n="soloB"></button>
+      <button class="act secondary" id="walletRelease" disabled data-i18n="walletReleaseB"></button>
     </section>
 
     <section class="card" id="timelockCard" style="display:none">
@@ -138,6 +143,7 @@
       <p class="how" data-i18n="claimD"></p>
       <button class="act mint" id="claim" disabled data-i18n="claimB"></button>
       <button class="act secondary" id="reclaim" disabled data-i18n="reclaimB"></button>
+      <button class="act secondary" id="walletClaim" disabled data-i18n="walletClaimB"></button>
     </section>
   </div>
 
@@ -145,6 +151,20 @@
     <span class="pill locked" id="statusPill"></span>
     <div class="bar"><i id="statusBar"></i></div>
     <p class="mono" id="statusText"></p>
+  </section>
+
+  <section class="status" id="proofCard">
+    <h2 data-i18n="proofH" style="margin:0 0 8px"></h2>
+    <p class="how" id="proofBody"></p>
+    <p class="mono" id="proofMeta"></p>
+    <button class="act secondary" id="copyProof" data-i18n="copyB"></button>
+  </section>
+
+  <section class="status" id="receiptCard">
+    <h2 data-i18n="receiptH" style="margin:0 0 8px"></h2>
+    <p class="how" id="receiptBody"></p>
+    <p class="mono" id="receiptMeta"></p>
+    <button class="act secondary" id="dlReceipt" data-i18n="dlB"></button>
   </section>
 
   <div class="log" id="log"></div>
@@ -177,6 +197,13 @@ const T = {
     claimed: "Freelancer claimed", reclaimed: "Client reclaimed",
     rejected: "Rejected by Stellar", statusLocked: "LOCKED IN ESCROW", statusDone: "SETTLED",
     remaining: "still in escrow",
+    walletB: "Connect Freighter wallet", walletNone: "Freighter not detected — install the Freighter extension to sign with your own wallet. Demo accounts still work.",
+    walletOn: "Connected", walletNet: "Switch Freighter to Testnet to sign.",
+    walletReleaseB: "Co-sign release with Freighter (client) + freelancer",
+    walletClaimB: "Claim with Freighter (connected wallet signs)",
+    proofH: "Proof of funds — share this link", copyB: "Copy proof link",
+    receiptH: "Reputation receipt", dlB: "Download receipt JSON",
+    proofLocked: "locked in escrow right now", shareIt: "Send this link to the other party — it proves the funds are locked, live from Horizon.",
   },
   id: {
     tag: "Escrow yang melindungi freelancer. Klien mengunci uang di Stellar di awal — freelancer lihat uangnya nyata sebelum mulai, dan tidak ada yang bisa mengambilnya sendirian.",
@@ -203,6 +230,13 @@ const T = {
     claimed: "Freelancer claim", reclaimed: "Klien ambil balik",
     rejected: "Ditolak Stellar", statusLocked: "TERKUNCI DI ESCROW", statusDone: "SELESAI",
     remaining: "masih di escrow",
+    walletB: "Hubungkan wallet Freighter", walletNone: "Freighter tidak terdeteksi — pasang ekstensi Freighter buat tanda tangan pakai wallet sendiri. Akun demo tetap jalan.",
+    walletOn: "Terhubung", walletNet: "Pindah Freighter ke Testnet buat tanda tangan.",
+    walletReleaseB: "Co-sign cairkan pakai Freighter (klien) + freelancer",
+    walletClaimB: "Claim pakai Freighter (wallet terhubung yang tanda tangan)",
+    proofH: "Bukti dana — bagikan link ini", copyB: "Salin link bukti",
+    receiptH: "Receipt reputasi", dlB: "Unduh receipt JSON",
+    proofLocked: "terkunci di escrow sekarang", shareIt: "Kirim link ini ke pihak lawan — membuktikan dana terkunci, live dari Horizon.",
   },
 };
 let lang = "en", mode = "approval";
@@ -273,7 +307,7 @@ $("mkEscrow").onclick = async e => {
         clientSecret: client.secret, freelancer: freelancer.publicKey,
         arbiter: arbiter.publicKey, amount: $("amount").value, asset: assetSpec() });
       $("escrowInfo").textContent = `escrow account ${escrow.escrowAccount}`;
-      $("release").disabled = $("refund").disabled = $("solo").disabled = false;
+      $("release").disabled = $("refund").disabled = $("solo").disabled = false; $("walletRelease").disabled = !walletAddress; showProof(escrow.sharePath);
       log(`${t("lockedA")} ${txLink(escrow.setupTx)}`, "ok");
       showStatus(0, `${$("amount").value} ${$("asset").value} ${t("remaining")}`);
     } else {
@@ -282,7 +316,7 @@ $("mkEscrow").onclick = async e => {
         amount: $("amount").value, asset: assetSpec(),
         releaseInSeconds: +$("releaseIn").value, graceSeconds: +$("grace").value });
       $("escrowInfo").textContent = `balance ${escrow.balanceId}`;
-      $("claim").disabled = $("reclaim").disabled = false;
+      $("claim").disabled = $("reclaim").disabled = false; $("walletClaim").disabled = !walletAddress; showProof(escrow.sharePath);
       log(`${t("lockedT").replace("{t1}", new Date(escrow.releaseAt * 1000).toLocaleTimeString())
         .replace("{t2}", new Date(escrow.reclaimAt * 1000).toLocaleTimeString())} ${txLink(escrow.txHash)}`, "ok");
       showStatus(0, `${$("amount").value} ${$("asset").value} ${t("remaining")}`);
@@ -301,7 +335,7 @@ async function settleApproval(kind) {
     const r = await api(`/api/escrows/multisig/${escrow.escrowAccount}/release`, {
       signerSecrets: signers, destination: dest, amount, asset: assetSpec() });
     releasedTotal += Number(amount);
-    log(`${kind === "release" ? t("released") : t("refunded")} ${amount} ${$("asset").value} — ${txLink(r.txHash)}`, "ok");
+    log(`${kind === "release" ? t("released") : t("refunded")} ${amount} ${$("asset").value} — ${txLink(r.txHash)}`, "ok"); showReceipt(r.txHash);
     const pct = Math.min(100, releasedTotal / total * 100);
     showStatus(pct, `${(total - releasedTotal).toFixed(2)} ${$("asset").value} ${t("remaining")}`, pct >= 100);
   } catch (err) { log(`${t("rejected")}: ${err.message}`, "bad"); }
@@ -312,12 +346,113 @@ $("solo").onclick = () => settleApproval("solo");
 async function settleTimelock(kind, secret) {
   try {
     const r = await api(`/api/escrows/${escrow.balanceId}/${kind}`, { secret });
-    log(`${kind === "claim" ? t("claimed") : t("reclaimed")} — ${txLink(r.txHash)}`, "ok");
+    log(`${kind === "claim" ? t("claimed") : t("reclaimed")} — ${txLink(r.txHash)}`, "ok"); showReceipt(r.txHash);
     showStatus(100, `0 ${$("asset").value} ${t("remaining")}`, true);
   } catch (err) { log(`${t("rejected")}: ${err.message}`, "bad"); }
 }
 $("claim").onclick = () => settleTimelock("claim", freelancer.secret);
 $("reclaim").onclick = () => settleTimelock("reclaim", client.secret);
+
+// --- v3: Freighter wallet, proof links, reputation receipts -----------
+let walletAddress = null, lastReceipt = null, proofUrl = null;
+const freighter = () => window.freighterApi ?? null;
+async function refreshWalletBalances() {
+  if (!walletAddress) return;
+  try {
+    const a = await api(`/api/accounts/${walletAddress}`);
+    const bals = (a.balances ?? []).map(b => `${b.balance} ${b.code}`).join(" · ") || "unfunded";
+    $("walletInfo").textContent = `${t("walletOn")}: ${walletAddress} — ${bals}`;
+  } catch { $("walletInfo").textContent = `${t("walletOn")}: ${walletAddress}`; }
+}
+$("connectWallet").onclick = async () => {
+  const f = freighter();
+  if (!f) { log(t("walletNone"), "bad"); return; }
+  try {
+    const access = f.requestAccess ? await f.requestAccess() : { address: await f.getPublicKey() };
+    walletAddress = access.address ?? access.publicKey;
+    if (f.getNetwork) {
+      const net = await f.getNetwork();
+      const name = net.network ?? net;
+      if (String(name).toUpperCase() !== "TESTNET") log(t("walletNet"), "bad");
+    }
+    await refreshWalletBalances();
+    if (escrow) { $("walletRelease").disabled = false; $("walletClaim").disabled = false; }
+  } catch (err) { log(err.message ?? String(err), "bad"); }
+};
+async function freighterSign(xdrEnvelope) {
+  const f = freighter();
+  if (!f?.signTransaction) throw new Error(t("walletNone"));
+  const signed = await f.signTransaction(xdrEnvelope, {
+    networkPassphrase: "Test SDF Network ; September 2015", address: walletAddress });
+  return signed.signedTxXdr ?? signed;
+}
+// Approval mode: connected wallet co-signs as one party, demo freelancer
+// secret adds the second signature server-side. In production the second
+// party signs in their own wallet; the XDR flow is identical.
+$("walletRelease").onclick = async () => {
+  try {
+    const total = Number($("amount").value);
+    const amount = String(Math.round(total * Number($("milestone").value)) / 100);
+    const built = await api(`/api/escrows/multisig/${escrow.escrowAccount}/release/build`,
+      { destination: freelancer.publicKey, amount, asset: assetSpec() });
+    const signedXdr = await freighterSign(built.xdr);
+    const r = await api("/api/tx/submit", { signedXdr, coSignerSecret: freelancer.secret });
+    releasedTotal += Number(amount);
+    log(`${t("released")} ${amount} ${$("asset").value} — ${txLink(r.txHash)}`, "ok");
+    const pct = Math.min(100, releasedTotal / total * 100);
+    showStatus(pct, `${(total - releasedTotal).toFixed(2)} ${$("asset").value} ${t("remaining")}`, pct >= 100);
+    showReceipt(r.txHash); refreshWalletBalances();
+  } catch (err) { log(`${t("rejected")}: ${err.message}`, "bad"); }
+};
+// Time-lock mode: connected wallet claims as itself (must be a claimant).
+$("walletClaim").onclick = async () => {
+  try {
+    const built = await api("/api/tx/claim/build", { source: walletAddress, balanceId: escrow.balanceId });
+    const signedXdr = await freighterSign(built.xdr);
+    const r = await api("/api/tx/submit", { signedXdr });
+    log(`${t("claimed")} — ${txLink(r.txHash)}`, "ok");
+    showStatus(100, `0 ${$("asset").value} ${t("remaining")}`, true);
+    showReceipt(r.txHash); refreshWalletBalances();
+  } catch (err) { log(`${t("rejected")}: ${err.message}`, "bad"); }
+};
+async function showProof(sharePath) {
+  if (!sharePath) return;
+  proofUrl = location.origin + sharePath;
+  const id = new URLSearchParams(sharePath.split("?")[1]).get("escrow");
+  try {
+    const p = await api(`/api/proof/${encodeURIComponent(id)}`);
+    const locked = (p.locked ?? []).map(b =>
+      `${b.amount ?? b.balance} ${typeof b.asset === "string" ? b.asset : b.code}`).join(" · ");
+    $("proofBody").textContent = `${locked || "0"} ${t("proofLocked")} (${p.mode}, ${p.status}). ${p.rule ?? ""} ${t("shareIt")}`;
+    $("proofMeta").textContent = proofUrl;
+    $("proofCard").classList.add("show");
+  } catch (err) { log(err.message, "bad"); }
+}
+$("copyProof").onclick = async () => {
+  if (proofUrl && navigator.clipboard) await navigator.clipboard.writeText(proofUrl);
+  log(proofUrl ?? "", "ok");
+};
+async function showReceipt(txHash) {
+  try {
+    const { receipt } = await api(`/api/receipt/${txHash}`);
+    lastReceipt = receipt;
+    const pay = receipt.payments.map(p => `${p.amount ?? ""} ${p.asset} → ${p.to ?? ""}`).join(" · ");
+    $("receiptBody").textContent = pay || receipt.memo || "";
+    $("receiptMeta").innerHTML =
+      `tx <a target="_blank" rel="noopener" href="${receipt.explorer}">${receipt.txHash.slice(0, 16)}…</a> · ledger ${receipt.ledger} · digest ${receipt.digest.slice(0, 16)}…`;
+    $("receiptCard").classList.add("show");
+  } catch { /* receipt is best-effort UI; tx link already logged */ }
+}
+$("dlReceipt").onclick = () => {
+  if (!lastReceipt) return;
+  const blob = new Blob([JSON.stringify(lastReceipt, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "vaultwork-receipt.json"; a.click();
+};
+// Opened via a shareable proof link: load live status immediately.
+const sharedEscrow = new URLSearchParams(location.search).get("escrow");
+if (sharedEscrow) showProof(`/?escrow=${encodeURIComponent(sharedEscrow)}`);
+
 applyLang();
 log(t("logStart"));
 </script>

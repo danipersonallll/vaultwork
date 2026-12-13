@@ -1,7 +1,7 @@
 {
   "name": "vaultwork",
-  "version": "2.0.0",
-  "description": "Milestone escrow for freelancers on Stellar: 2-of-3 multisig approval mode + claimable-balance time-lock mode, XLM/USDC",
+  "version": "3.0.0",
+  "description": "Milestone escrow for freelancers on Stellar: 2-of-3 multisig approval + claimable-balance time-lock, XLM/USDC, Freighter signing, shareable proof links, reputation receipts",
   "main": "index.js",
   "directories": {
     "test": "test"
@@ -10,7 +10,8 @@
     "test": "node --test",
     "start": "node src/server.js",
     "smoke": "node scripts/smoke.js",
-    "smoke:v2": "node scripts/smoke-v2.js"
+    "smoke:v2": "node scripts/smoke-v2.js",
+    "smoke:v3": "node scripts/smoke-v3.js"
   },
   "keywords": [],
   "author": "",
@@ -19,5 +20,8 @@
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",
     "express": "^5.3.0"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

@@ -23,9 +23,9 @@
 // What you get in return: it runs today, on testnet and mainnet alike,
 // with zero contract deployment risk.
 
-import { Keypair, Operation } from "@stellar/stellar-sdk";
+import { Keypair, Networks, Operation } from "@stellar/stellar-sdk";
 import { describeAsset, resolveAsset } from "./assets.js";
-import { horizonGet, submitTx, validateAmount } from "./escrow.js";
+import { buildTxXdr, horizonGet, submitTx, validateAmount } from "./escrow.js";
 
 /** Validate the three parties. Pure, unit-tested. */
 export function validateParties({ client, freelancer, arbiter }) {
@@ -168,6 +168,7 @@ export async function releaseMultisig({
     source: escrowAccount,
     operations: Operation.payment({ destination, asset, amount: String(amount) }),
     signers,
+    memo: "VaultWork release",
     horizonUrl,
   });
   return {
@@ -193,5 +194,40 @@ export async function getMultisigEscrow(escrowAccount, horizonUrl) {
     })),
     signers: acct.signers.map((s) => ({ key: s.key, weight: s.weight })),
     thresholds: acct.thresholds,
+  };
+}
+
+/**
+ * Build an unsigned release/refund XDR for wallet co-signing: one party
+ * signs in Freighter, the second signature is added via
+ * POST /api/tx/submit { signedXdr, coSignerSecret } (demo) or by the
+ * second party's own wallet in production. Source is the escrow account.
+ */
+export async function buildReleaseTxXdr({
+  escrowAccount,
+  destination,
+  amount,
+  asset: assetSpec,
+  horizonUrl,
+}) {
+  validateAmount(amount);
+  Keypair.fromPublicKey(escrowAccount);
+  Keypair.fromPublicKey(destination);
+  const asset = resolveAsset(assetSpec);
+  const acct = await horizonGet(`/accounts/${escrowAccount}`, horizonUrl);
+  if (!acct) throw new Error(`Escrow account ${escrowAccount} not found on testnet`);
+  return {
+    xdr: buildTxXdr({
+      source: escrowAccount,
+      sequence: acct.sequence,
+      operations: Operation.payment({ destination, asset, amount: String(amount) }),
+      memo: "VaultWork release",
+    }),
+    networkPassphrase: Networks.TESTNET,
+    escrowAccount,
+    destination,
+    amount: String(amount),
+    asset: describeAsset(asset),
+    signaturesNeeded: 2,
   };
 }

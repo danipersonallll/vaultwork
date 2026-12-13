@@ -141,6 +141,67 @@ paths:
                 amount: { type: string, example: "125" }
                 asset: { $ref: "#/components/schemas/Asset" }
       responses: { "200": { description: "{txHash, signedBy, destination, amount, asset}" } }
+  /api/config:
+    get:
+      summary: Network + USDC issuer configuration (circle/demo/custom)
+      responses: { "200": { description: "{network, horizon, usdc:{mode, asset, faucetUrl, note}}" } }
+  /api/proof/{id}:
+    get:
+      summary: Shareable proof-of-funds for an escrow (balance id or escrow account), live from Horizon
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses: { "200": { description: "{mode, id, status, locked[], signers|claimants, rule, sharePath}" } }
+  /api/receipt/{txHash}:
+    get:
+      summary: Reputation receipt for a settlement transaction (digest verifiable from Horizon)
+      parameters:
+        - { name: txHash, in: path, required: true, schema: { type: string } }
+      responses: { "200": { description: "{receipt:{txHash, ledger, memo, payments[], digest, explorer}}" } }
+  /api/tx/claim/build:
+    post:
+      summary: Build unsigned claim/reclaim XDR for wallet (Freighter) signing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [source, balanceId]
+              properties:
+                source: { type: string, description: Claimant public key }
+                balanceId: { type: string }
+      responses: { "200": { description: "{xdr, networkPassphrase, source, balanceId}" } }
+  /api/escrows/multisig/{account}/release/build:
+    post:
+      summary: Build unsigned release/refund XDR for wallet co-signing (2 signatures needed)
+      parameters:
+        - { name: account, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [destination, amount]
+              properties:
+                destination: { type: string }
+                amount: { type: string, example: "60" }
+                asset: { $ref: "#/components/schemas/Asset" }
+      responses: { "200": { description: "{xdr, networkPassphrase, escrowAccount, signaturesNeeded}" } }
+  /api/tx/submit:
+    post:
+      summary: Submit a wallet-signed XDR (optional coSignerSecret adds the second multisig signature, demo only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [signedXdr]
+              properties:
+                signedXdr: { type: string }
+                coSignerSecret: { type: string }
+      responses: { "200": { description: "{txHash, receiptPath}" } }
 components:
   schemas:
     Asset:
