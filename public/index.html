@@ -830,7 +830,11 @@ function renderPalette() {
     ? palItems.map((c, i) => `<div class="pal-item${i === palSel ? " sel" : ""}" data-i="${i}">${c.label}<span class="grp">${c.grp}</span></div>`).join("")
     : `<div class="pal-empty">No commands match</div>`;
   document.querySelectorAll(".pal-item").forEach(el => {
-    el.onmouseenter = () => { palSel = +el.dataset.i; renderPalette(); };
+    el.onmouseenter = () => {
+      palSel = +el.dataset.i;
+      document.querySelectorAll(".pal-item").forEach(x =>
+        x.classList.toggle("sel", +x.dataset.i === palSel));
+    };
     el.onclick = () => runPalette(+el.dataset.i);
   });
 }
