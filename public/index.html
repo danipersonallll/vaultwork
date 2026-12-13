@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TahanDulu — milestone escrow for freelancers</title>
+<style>
+  :root { --bg:#0b1020; --card:#141b33; --ink:#eef1ff; --muted:#9aa6cc; --accent:#ffd166; --ok:#3ddc97; --bad:#ff6b6b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:880px; margin:0 auto; padding:32px 20px 64px; }
+  h1 { font-size:2.4rem; margin:0 0 4px; } h1 span { color:var(--accent); }
+  .tag { color:var(--muted); margin:0 0 8px; font-size:1.05rem; }
+  .badge { display:inline-block; border:1px solid var(--accent); color:var(--accent); border-radius:999px; padding:2px 10px; font-size:.8rem; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:24px; }
+  @media (max-width:700px){ .grid{grid-template-columns:1fr;} }
+  .card { background:var(--card); border:1px solid #26305a; border-radius:14px; padding:18px; }
+  .card h2 { margin:0 0 10px; font-size:1.1rem; }
+  label { display:block; font-size:.85rem; color:var(--muted); margin:10px 0 4px; }
+  input { width:100%; padding:9px 10px; border-radius:8px; border:1px solid #33407a; background:#0e1430; color:var(--ink); font-family:ui-monospace,monospace; font-size:.85rem; }
+  button { margin-top:14px; background:var(--accent); color:#1a1400; border:0; border-radius:9px; padding:10px 16px; font-weight:700; cursor:pointer; }
+  button.secondary { background:#26305a; color:var(--ink); }
+  button:disabled { opacity:.5; cursor:wait; }
+  .mono { font-family:ui-monospace,monospace; font-size:.78rem; word-break:break-all; color:var(--muted); }
+  .log { margin-top:24px; background:#0e1430; border:1px solid #26305a; border-radius:14px; padding:16px; min-height:90px; }
+  .log p { margin:6px 0; font-size:.92rem; } .ok{color:var(--ok);} .bad{color:var(--bad);}
+  a { color:var(--accent); }
+  .how { color:var(--muted); line-height:1.55; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tahan<span>Dulu</span></h1>
+  <p class="tag">Milestone escrow for freelancers, locked on Stellar. The client pays up front, the money unlocks on the milestone date — nobody gets stiffed.</p>
+  <span class="badge">Stellar testnet demo — no real funds</span>
+
+  <div class="grid">
+    <section class="card">
+      <h2>1 · Demo accounts</h2>
+      <p class="how">Create two Friendbot-funded testnet accounts: a client and a freelancer.</p>
+      <button id="mkAccounts">Create client + freelancer</button>
+      <p class="mono" id="accounts"></p>
+    </section>
+
+    <section class="card">
+      <h2>2 · Lock an escrow</h2>
+      <label>Amount (XLM)</label><input id="amount" value="25">
+      <label>Unlocks in (seconds)</label><input id="releaseIn" value="20">
+      <label>Freelancer claim window / grace (seconds)</label><input id="grace" value="3600">
+      <button id="mkEscrow" disabled>Lock escrow</button>
+      <p class="mono" id="escrowInfo"></p>
+    </section>
+
+    <section class="card">
+      <h2>3 · Freelancer claims</h2>
+      <p class="how">After the unlock time, the freelancer claims inside the window. Try it early — Stellar itself rejects it.</p>
+      <button id="claim" class="secondary" disabled>Claim as freelancer</button>
+    </section>
+
+    <section class="card">
+      <h2>4 · Client reclaims</h2>
+      <p class="how">If the window closes unclaimed (freelancer ghosted), only the client can take it back.</p>
+      <button id="reclaim" class="secondary" disabled>Reclaim as client</button>
+    </section>
+  </div>
+
+  <div class="log" id="log"><p class="how">Activity log — every step links to the real testnet transaction.</p></div>
+
+  <p class="how" style="margin-top:24px">
+    How it works: the payment sits in a Stellar <em>claimable balance</em> with two time-locked
+    claimants. Freelancer: claimable only between unlock and window close. Client: claimable only
+    after the window closes. The rules are enforced by the ledger, not by us.
+    Agents can do all of this over the REST API — see the README.
+  </p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let client, freelancer, escrow;
+const explorer = h => `https://stellar.expert/explorer/testnet/tx/${h}`;
+function log(msg, cls="") { const p=document.createElement("p"); p.className=cls; p.innerHTML=msg; $("log").appendChild(p); }
+async function api(path, body) {
+  const r = await fetch(path, { method: body ? "POST" : "GET",
+    headers: {"content-type":"application/json"}, body: body ? JSON.stringify(body) : undefined });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || r.status);
+  return data;
+}
+$("mkAccounts").onclick = async e => {
+  e.target.disabled = true;
+  try {
+    client = await api("/api/accounts", {});
+    freelancer = await api("/api/accounts", {});
+    $("accounts").textContent = `client ${client.publicKey} · freelancer ${freelancer.publicKey}`;
+    $("mkEscrow").disabled = false;
+    log("Accounts funded by Friendbot (10,000 testnet XLM each).", "ok");
+  } catch (err) { log(err.message, "bad"); }
+  e.target.disabled = false;
+};
+$("mkEscrow").onclick = async e => {
+  e.target.disabled = true;
+  try {
+    escrow = await api("/api/escrows", { clientSecret: client.secret, freelancer: freelancer.publicKey,
+      amount: $("amount").value, releaseInSeconds: +$("releaseIn").value, graceSeconds: +$("grace").value });
+    $("escrowInfo").textContent = `balance ${escrow.balanceId}`;
+    $("claim").disabled = $("reclaim").disabled = false;
+    log(`Escrow locked. Unlocks ${new Date(escrow.releaseAt*1000).toLocaleTimeString()}, window closes ${new Date(escrow.reclaimAt*1000).toLocaleTimeString()}. <a target="_blank" href="${explorer(escrow.txHash)}">tx ${escrow.txHash.slice(0,12)}…</a>`, "ok");
+  } catch (err) { log(err.message, "bad"); }
+  e.target.disabled = false;
+};
+async function settle(kind, secret) {
+  try {
+    const r = await api(`/api/escrows/${escrow.balanceId}/${kind}`, { secret });
+    log(`${kind === "claim" ? "Freelancer claimed" : "Client reclaimed"} — <a target="_blank" href="${explorer(r.txHash)}">tx ${r.txHash.slice(0,12)}…</a>`, "ok");
+  } catch (err) { log(`Rejected by Stellar: ${err.message}`, "bad"); }
+}
+$("claim").onclick = () => settle("claim", freelancer.secret);
+$("reclaim").onclick = () => settle("reclaim", client.secret);
+</script>
+</body>
+</html>
