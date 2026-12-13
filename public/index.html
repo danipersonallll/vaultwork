@@ -5,178 +5,281 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VaultWork — escrow that protects freelancers</title>
 <style>
-  /* VaultWork design system — references: Mercury (dark editorial canvas,
-     serif display, single accent), Linear (hairlines, 4px grid, restraint),
-     Stripe (tabular numerals, alignment). No gradients, no glass. */
+  /* VaultWork design system v3 — Linear craft: near-black canvas, hairline
+     borders, dense precise type, one sparing brass accent, fast subtle motion.
+     VaultWork identity kept (brass = vault metal), no Linear branding. */
   :root{
-    --bg:#0f0f11; --surface:#161619; --surface2:#1b1b1f;
-    --line:rgba(236,233,226,.09); --line2:rgba(236,233,226,.18);
-    --ink:#ece9e2; --muted:#a39e93; --faint:#6f6a60;
+    --bg:#08090a; --panel:#0f1011; --panel2:#141516; --panel3:#1a1b1d;
+    --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
+    --ink:#f7f8f8; --muted:#8a8f98; --faint:#62666d;
     --brass:#c9a45c; --brass-ink:#171204;
-    --green:#63b47e; --red:#dd7a6a;
-    --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
-    --serif:"Iowan Old Style",Charter,Georgia,"Times New Roman",serif;
+    --green:#4cb782; --red:#e06c5f; --amber:#e2b93d;
+    --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
     --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    --ease:cubic-bezier(.22,.61,.21,1);
+    --ease:cubic-bezier(.25,.46,.45,.94);
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
-    font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;min-height:100vh}
-  ::selection{background:var(--brass);color:var(--brass-ink)}
-  main{max-width:1020px;margin:0 auto;padding:0 24px 80px}
+    font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;min-height:100vh;
+    letter-spacing:-.01em}
+  ::selection{background:rgba(201,164,92,.35)}
+  .shell{display:grid;grid-template-columns:232px minmax(0,1fr);max-width:1240px;margin:0 auto}
+  main{padding:0 36px 88px;max-width:920px;width:100%;margin:0 auto;min-width:0}
 
-  /* entrance motion */
-  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-  .rise{animation:rise .7s var(--ease) both}
-  .d1{animation-delay:.05s}.d2{animation-delay:.12s}.d3{animation-delay:.19s}
-  .d4{animation-delay:.26s}.d5{animation-delay:.33s}.d6{animation-delay:.4s}
+  /* entrance + scroll reveal: fast, subtle */
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .rise{animation:rise .45s var(--ease) both}
+  .d1{animation-delay:.04s}.d2{animation-delay:.08s}.d3{animation-delay:.12s}
+  .d4{animation-delay:.16s}.d5{animation-delay:.2s}.d6{animation-delay:.24s}
+  .reveal{opacity:0;transform:translateY(10px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+  .reveal.in{opacity:1;transform:none}
 
-  /* top bar */
+  /* sidebar */
+  .side{position:sticky;top:0;height:100vh;border-right:1px solid var(--line);
+    padding:18px 14px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+  .brand{display:flex;align-items:center;gap:9px;padding:4px 8px 14px}
+  .mark{width:20px;height:20px;border-radius:5px;background:var(--brass);flex:none;
+    display:grid;place-items:center;color:var(--brass-ink);font-weight:800;font-size:11px}
+  .brand b{font-size:14px;font-weight:600;letter-spacing:-.02em}
+  .brand .chev{color:var(--faint);font-size:11px}
+  .searchbtn{white-space:nowrap;display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 10px;
+    background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--faint);
+    font:500 13px var(--sans);cursor:pointer;transition:border-color .15s,color .15s;margin-bottom:16px}
+  .searchbtn:hover{border-color:var(--line2);color:var(--muted)}
+  .searchbtn kbd{margin-left:auto}
+  kbd{font:500 11px var(--sans);color:var(--muted);background:var(--panel3);
+    border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:1px 5px}
+  .side-label{font-size:11px;font-weight:600;color:var(--faint);padding:14px 8px 6px;
+    letter-spacing:.02em}
+  .navitem{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:6px;
+    color:var(--muted);font-size:13.5px;font-weight:500;text-decoration:none;border:0;
+    transition:background .15s,color .15s}
+  .navitem svg{flex:none;opacity:.75}
+  .navitem:hover{background:var(--panel2);color:var(--ink);border:0}
+  .navitem.on{background:var(--panel3);color:var(--ink)}
+  .navitem .count{margin-left:auto;font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+  .navitem .livedot{margin-left:auto}
+  .side-foot{margin-top:auto;padding:12px 8px 2px;border-top:1px solid var(--line);
+    color:var(--faint);font-size:12px;line-height:1.6}
+
+  /* top bar: breadcrumb context */
   .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;
-    padding:20px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
-  .wordmark{font-family:var(--serif);font-size:1.3rem;font-weight:600;letter-spacing:.01em}
-  .wordmark span{color:var(--brass)}
-  .top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .lang{display:flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
-  .lang button{height:36px;padding:0 14px;background:transparent;color:var(--muted);
-    border:0;font:600 .8rem var(--sans);letter-spacing:.06em;cursor:pointer;
-    transition:background .2s,color .2s}
-  .lang button.on{background:var(--ink);color:#111}
+    padding:14px 0;border-bottom:1px solid var(--line);flex-wrap:wrap;
+    position:sticky;top:0;background:rgba(8,9,10,.86);backdrop-filter:blur(10px);z-index:20}
+  .crumb{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--faint)}
+  .crumb b{color:var(--ink);font-weight:600}
+  .crumb .sep{opacity:.5}
+  .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .lang{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel)}
+  .lang button{height:30px;padding:0 11px;background:transparent;color:var(--muted);
+    border:0;font:600 12px var(--sans);letter-spacing:.04em;cursor:pointer;
+    transition:background .15s,color .15s}
+  .lang button.on{background:var(--panel3);color:var(--ink)}
   .lang button:not(.on):hover{color:var(--ink)}
+  .mobilenav{display:none}
 
-  /* hero */
-  .hero{padding:56px 0 8px;max-width:720px}
-  .eyebrow{display:flex;align-items:center;gap:8px;color:var(--brass);
-    font-size:.72rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
-  .dot{width:7px;height:7px;border-radius:50%;background:var(--green);flex:none}
+  /* hero: compact, editorial */
+  .hero{padding:44px 0 4px;max-width:680px}
+  .eyebrow{display:inline-flex;align-items:center;gap:7px;color:var(--muted);
+    font-size:12px;font-weight:500;border:1px solid var(--line);border-radius:999px;
+    padding:4px 11px;background:var(--panel)}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex:none}
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
   .dot.live{animation:pulse 2s ease-in-out infinite}
-  h1{font-family:var(--serif);font-weight:500;font-size:clamp(2.4rem,6vw,3.6rem);
-    line-height:1.08;letter-spacing:-.01em;margin:18px 0 0}
-  h1 em{font-style:italic;color:var(--brass)}
-  .tag{color:var(--muted);font-size:1.06rem;line-height:1.65;margin:18px 0 0;max-width:600px}
-  .badge{display:inline-block;margin-top:20px;color:var(--muted);font-size:.8rem;
-    border:1px solid var(--line2);border-radius:999px;padding:5px 14px}
+  h1{font-weight:600;font-size:clamp(2rem,4.6vw,2.9rem);line-height:1.08;
+    letter-spacing:-.035em;margin:20px 0 0}
+  h1 em{font-style:normal;color:var(--brass)}
+  .tag{color:var(--muted);font-size:15px;line-height:1.65;margin:16px 0 0;max-width:580px}
+  .badge{display:inline-flex;align-items:center;gap:7px;margin-top:18px;color:var(--muted);
+    font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:var(--panel)}
+  .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--amber)}
 
-  /* steps: editorial numbered row */
-  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:48px 0 0;
+  /* steps: dense numbered list */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:36px 0 0;
     border-top:1px solid var(--line)}
-  .step{padding:18px 20px 4px 0}
-  .step b{font-family:var(--serif);font-style:italic;font-weight:500;color:var(--brass);font-size:1rem}
-  .step p{margin:8px 0 0;color:var(--muted);font-size:.88rem;line-height:1.5}
+  .step{padding:14px 16px 2px 0}
+  .step b{font-family:var(--mono);font-weight:500;color:var(--faint);font-size:11.5px}
+  .step p{margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.5}
 
-  /* mode tabs: segmented */
-  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:40px 0 0}
-  .tabs button{text-align:left;background:var(--surface);color:var(--ink);
-    border:1px solid var(--line);border-radius:8px;padding:18px 20px;cursor:pointer;
-    font-family:var(--sans);transition:border-color .25s,background .25s,transform .25s var(--ease)}
-  .tabs button:hover{border-color:var(--line2);transform:translateY(-1px)}
-  .tabs button.on{border-color:var(--brass);background:var(--surface2)}
-  .tabs b{font-size:.98rem;font-weight:600}
-  .tabs small{display:block;color:var(--muted);margin-top:6px;line-height:1.55;font-size:.87rem}
+  /* section labels */
+  .seclabel{display:flex;align-items:baseline;gap:8px;margin:44px 0 12px;
+    font-size:13px;font-weight:600;letter-spacing:-.01em;scroll-margin-top:76px}
+  .seclabel .count{color:var(--faint);font-weight:500;font-size:12.5px}
+  .seclabel .hint{margin-left:auto;color:var(--faint);font-weight:500;font-size:12px}
 
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
-  .card,.status{background:var(--surface);border:1px solid var(--line);
-    border-radius:8px;padding:24px;margin-top:12px}
+  /* mode tabs: Linear segmented pills */
+  .tabs{display:inline-flex;gap:4px;padding:4px;background:var(--panel);
+    border:1px solid var(--line);border-radius:999px;margin:6px 0 0;max-width:100%}
+  .tabs button{text-align:left;background:transparent;color:var(--muted);border:0;
+    border-radius:999px;padding:7px 16px;cursor:pointer;font-family:var(--sans);
+    transition:background .18s,color .18s}
+  .tabs button:hover{color:var(--ink)}
+  .tabs button.on{background:var(--panel3);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+  .tabs b{font-size:13px;font-weight:600;white-space:nowrap}
+  .tabs small{display:none}
+  .modedesc{color:var(--muted);font-size:13.5px;margin:12px 0 0;max-width:620px;line-height:1.6}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+  .card,.status{background:var(--panel);border:1px solid var(--line);
+    border-radius:8px;padding:20px;margin-top:12px;transition:border-color .18s}
+  .card:hover,.status:hover{border-color:var(--line2)}
   .grid .card{margin-top:0}
-  .card h2,.status h2{margin:0;font-size:.95rem;font-weight:600;letter-spacing:.01em}
-  .how{color:var(--muted);line-height:1.65;font-size:.9rem;margin:10px 0 0}
+  .card h2,.status h2{margin:0;font-size:13.5px;font-weight:600;letter-spacing:-.01em;
+    display:flex;align-items:center;gap:8px}
+  .how{color:var(--muted);line-height:1.65;font-size:13.5px;margin:8px 0 0}
   .how b{color:var(--ink);font-weight:600}
 
-  /* forms: one height, baseline-aligned */
-  label{display:block;font-size:.72rem;font-weight:700;letter-spacing:.12em;
-    text-transform:uppercase;color:var(--faint);margin:18px 0 8px}
-  input,select{width:100%;height:42px;padding:0 12px;border-radius:6px;
-    border:1px solid var(--line2);background:#101013;color:var(--ink);
-    font:500 .95rem var(--sans);font-variant-numeric:tabular-nums;
-    transition:border-color .2s,box-shadow .2s;appearance:none}
-  select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23a39e93' fill='none' stroke-width='1.5'/%3E%3C/svg%3E");
-    background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
-  input:focus,select:focus{outline:0;border-color:var(--brass);
-    box-shadow:0 0 0 3px rgba(201,164,92,.18)}
+  /* status pills with dots */
+  .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;
+    font-size:11px;font-weight:600;letter-spacing:.06em;border:1px solid var(--line2);color:var(--muted)}
+  .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--faint)}
+  .pill.locked{color:var(--brass);border-color:rgba(201,164,92,.4)}
+  .pill.locked::before{background:var(--brass)}
+  .pill.open,.pill.done{color:var(--green);border-color:rgba(76,183,130,.4)}
+  .pill.open::before,.pill.done::before{background:var(--green)}
+  .tagpill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);
+    border-radius:999px;padding:2px 9px;font-size:11.5px;color:var(--muted);font-weight:500}
+  .tagpill i{width:6px;height:6px;border-radius:50%;background:var(--brass);flex:none}
+
+  /* forms: Linear 34px, aligned */
+  label{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--faint);margin:16px 0 7px}
+  input,select{width:100%;height:34px;padding:0 10px;border-radius:6px;
+    border:1px solid var(--line2);background:#0c0d0e;color:var(--ink);
+    font:500 13.5px var(--sans);font-variant-numeric:tabular-nums;
+    transition:border-color .15s,box-shadow .15s;appearance:none}
+  select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238a8f98' fill='none' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 10px center;padding-right:30px}
+  input:focus,select:focus{outline:0;border-color:rgba(201,164,92,.65);
+    box-shadow:0 0 0 3px rgba(201,164,92,.14)}
   .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .row label{margin-top:18px}
-  .fxrow{display:grid;grid-template-columns:minmax(140px,220px) auto;gap:12px;
-    align-items:end;max-width:420px}
-  .fxrow label{margin-top:18px}
+  .fxrow{display:grid;grid-template-columns:minmax(140px,220px) auto;gap:10px;
+    align-items:end;max-width:400px}
 
-  /* buttons: single height system */
-  button.act{display:inline-flex;align-items:center;justify-content:center;gap:8px;
-    height:42px;padding:0 20px;margin-top:20px;width:100%;
+  /* buttons: 34px system, brass only for primary */
+  button.act{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    height:34px;padding:0 16px;margin-top:18px;width:100%;
     background:var(--brass);color:var(--brass-ink);border:1px solid var(--brass);
-    border-radius:6px;font:600 .92rem var(--sans);cursor:pointer;
-    transition:transform .18s var(--ease),background .2s,border-color .2s,opacity .2s}
-  button.act:hover:not(:disabled){transform:translateY(-1px);background:#d4af68}
-  button.act:active:not(:disabled){transform:translateY(0) scale(.985)}
+    border-radius:6px;font:600 13.5px var(--sans);cursor:pointer;letter-spacing:-.01em;
+    transition:transform .15s var(--ease),background .15s,border-color .15s,opacity .15s}
+  button.act:hover:not(:disabled){background:#d4af68}
+  button.act:active:not(:disabled){transform:scale(.985)}
   button.act:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
-  button.act.secondary{background:transparent;color:var(--ink);border-color:var(--line2)}
-  button.act.secondary:hover:not(:disabled){background:var(--surface2);border-color:rgba(236,233,226,.32)}
-  button.act.mint{background:var(--green);border-color:var(--green);color:#08130c}
-  button.act.mint:hover:not(:disabled){background:#71c08a}
-  button.act:disabled{opacity:.38;cursor:not-allowed}
+  button.act.secondary{background:var(--panel2);color:var(--ink);border-color:var(--line2)}
+  button.act.secondary:hover:not(:disabled){background:var(--panel3)}
+  button.act.mint{background:var(--ink);border-color:var(--ink);color:#0a0b0c}
+  button.act.mint:hover:not(:disabled){background:#fff}
+  button.act:disabled{opacity:.45;cursor:not-allowed}
   #approvalCard,#timelockCard{grid-column:1/-1}
-  #approvalCard select{max-width:320px}
-  .btn-stack{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+  #approvalCard select{max-width:300px}
+  .btn-stack{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
   .btn-stack button.act{margin-top:0}
-  button.act.inline{width:auto;margin-top:0;height:36px;padding:0 16px;font-size:.85rem}
-  .fxrow button.act{margin-top:0;width:auto;min-width:120px}
+  button.act.inline{width:auto;margin-top:0;height:30px;padding:0 13px;font-size:13px}
+  .fxrow button.act{margin-top:0;width:auto;min-width:104px}
 
-  .mono{font-family:var(--mono);font-size:.74rem;word-break:break-all;
-    color:var(--faint);line-height:1.7;margin:14px 0 0}
+  .mono{font-family:var(--mono);font-size:11.5px;word-break:break-all;
+    color:var(--faint);line-height:1.7;margin:12px 0 0}
   .mono:empty{margin:0}
-  a{color:var(--brass);text-decoration:none;border-bottom:1px solid rgba(201,164,92,.35);
-    transition:border-color .2s}
-  a:hover{border-color:var(--brass)}
+  a{color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line2);
+    transition:border-color .15s,color .15s}
+  a:hover{color:var(--brass);border-color:var(--brass)}
 
-  .status{display:none}
-  .status.show{display:block;animation:rise .55s var(--ease) both}
-  .pill{display:inline-block;border-radius:999px;padding:4px 12px;
-    font-size:.7rem;font-weight:700;letter-spacing:.14em}
-  .pill.locked{background:rgba(201,164,92,.14);color:var(--brass)}
-  .pill.open,.pill.done{background:rgba(99,180,126,.14);color:var(--green)}
-  .bar{height:4px;background:rgba(236,233,226,.08);border-radius:2px;overflow:hidden;margin:16px 0 4px}
+  .status{display:none;scroll-margin-top:76px}
+  .status.show{display:block;animation:rise .4s var(--ease) both}
+  .bar{height:3px;background:rgba(255,255,255,.07);border-radius:2px;overflow:hidden;margin:16px 0 4px}
   .bar i{display:block;height:100%;background:var(--brass);width:0;
-    transition:width .9s var(--ease)}
-  #streamBar{background:var(--green)}
+    transition:width .7s var(--ease)}
+  #streamBar{background:var(--green);transition:width .12s linear}
 
-  .bignum{font-family:var(--serif);font-weight:500;font-size:2.3rem;line-height:1.1;
-    margin:20px 0 4px;font-variant-numeric:tabular-nums;letter-spacing:.01em}
-  .bignum .unit{font-size:1.05rem;color:var(--muted)}
-  #streamVested{color:var(--ink)}
-  #fxMain{font-size:1.7rem}
-  #fxMain .idr{font-family:var(--sans);font-size:.78rem;color:var(--faint);font-weight:500}
+  .bignum{font-weight:600;font-size:2rem;line-height:1.12;letter-spacing:-.03em;
+    margin:18px 0 4px;font-variant-numeric:tabular-nums}
+  .bignum .unit{font-size:.95rem;color:var(--muted);font-weight:500;letter-spacing:-.01em}
+  #fxMain{font-size:1.55rem}
+  #fxMain .idr{font-size:.8rem;color:var(--faint);font-weight:500;letter-spacing:0}
 
-  .log{margin-top:12px;border:1px solid var(--line);border-radius:8px;
-    padding:8px 24px;background:#101013;min-height:64px}
-  .log p{margin:0;padding:11px 0;font-size:.9rem;line-height:1.55;color:var(--muted);
-    border-bottom:1px solid var(--line)}
+  /* activity log: issue-list rows */
+  .log{border:1px solid var(--line);border-radius:8px;background:var(--panel);
+    overflow:hidden;scroll-margin-top:76px}
+  .log p{margin:0;padding:10px 16px 10px 34px;position:relative;font-size:13.5px;
+    line-height:1.55;color:var(--muted);border-bottom:1px solid var(--line);
+    transition:background .15s}
   .log p:last-child{border-bottom:0}
-  @keyframes login{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
-  .log p.new{animation:login .45s var(--ease) both}
-  .ok{color:var(--green)!important}.bad{color:var(--red)!important}
-  footer{color:var(--faint);line-height:1.7;margin-top:36px;font-size:.88rem;
-    border-top:1px solid var(--line);padding-top:24px;max-width:680px}
+  .log p:hover{background:var(--panel2)}
+  .log p::before{content:"";position:absolute;left:16px;top:17px;width:7px;height:7px;
+    border-radius:50%;border:1.5px solid var(--faint)}
+  .log p.ok::before{border-color:var(--green);background:rgba(76,183,130,.25)}
+  .log p.bad::before{border-color:var(--red);background:rgba(224,108,95,.25)}
+  @keyframes login{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .log p.new{animation:login .3s var(--ease) both}
+  .ok{color:var(--muted)!important}.bad{color:var(--red)!important}
+  footer{color:var(--faint);line-height:1.7;margin-top:40px;font-size:13px;
+    border-top:1px solid var(--line);padding-top:20px;max-width:640px}
 
-  @media(max-width:760px){
-    main{padding:0 16px 64px}
+  /* command palette */
+  .palette-wrap{position:fixed;inset:0;z-index:100;display:none;
+    background:rgba(4,5,6,.62);backdrop-filter:blur(4px)}
+  .palette-wrap.open{display:block}
+  @keyframes palin{from{opacity:0;transform:translateY(-8px) scale(.985)}to{opacity:1;transform:none}}
+  .palette{width:min(560px,calc(100vw - 32px));margin:14vh auto 0;background:var(--panel2);
+    border:1px solid var(--line2);border-radius:12px;overflow:hidden;
+    box-shadow:0 24px 64px rgba(0,0,0,.55);animation:palin .18s var(--ease) both}
+  .palette input{width:100%;height:48px;border:0;border-bottom:1px solid var(--line);
+    background:transparent;border-radius:0;padding:0 18px;font-size:15px}
+  .palette input:focus{box-shadow:none;border-color:var(--line)}
+  .pal-list{max-height:340px;overflow-y:auto;padding:6px}
+  .pal-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:7px;
+    cursor:pointer;color:var(--muted);font-size:13.5px}
+  .pal-item .grp{margin-left:auto;font-size:11.5px;color:var(--faint)}
+  .pal-item.sel{background:var(--panel3);color:var(--ink)}
+  .pal-item.sel .grp{color:var(--muted)}
+  .pal-empty{padding:22px;text-align:center;color:var(--faint);font-size:13px}
+  .pal-foot{display:flex;gap:16px;padding:10px 16px;border-top:1px solid var(--line);
+    color:var(--faint);font-size:11.5px}
+
+  @media(max-width:900px){
+    .shell{grid-template-columns:1fr}
+    .side{display:none}
+    main{padding:0 18px 64px}
+    .mobilenav{display:flex;gap:6px;overflow-x:auto;padding:12px 0 0;scrollbar-width:none}
+    .mobilenav::-webkit-scrollbar{display:none}
+    .mobilenav a{flex:none;border:1px solid var(--line);border-radius:999px;
+      padding:5px 13px;font-size:12.5px;color:var(--muted);background:var(--panel)}
+    .mobilenav a.on{color:var(--ink);background:var(--panel3);border-color:var(--line2)}
     .steps{grid-template-columns:1fr 1fr}
-    .tabs,.grid,.btn-stack{grid-template-columns:1fr}
-    .hero{padding-top:40px}
-    .card,.status{padding:20px}
+    .grid,.btn-stack{grid-template-columns:1fr}
+    .hero{padding-top:32px}
+    .card,.status{padding:18px}
     .fxrow{grid-template-columns:1fr auto}
+    .tabs{width:100%}
+    .tabs button{flex:1}
+    .tabs b{white-space:normal}
   }
   @media(prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
     html{scroll-behavior:auto}
+    .reveal{opacity:1;transform:none}
   }
 </style>
 </head>
 <body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><span class="mark">V</span><b>VaultWork</b><span class="chev">▾</span></div>
+    <button class="searchbtn" id="openPalette"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search…<kbd>⌘K</kbd></button>
+    <div class="side-label">Workspace</div>
+      <a class="navitem on" href="#sec-escrow" data-nav="sec-escrow"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Escrow<span class="count">4</span></a>
+      <a class="navitem" href="#contractCard" data-nav="contractCard"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>Contract</a>
+      <a class="navitem" href="#streamCard" data-nav="streamCard"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Streaming<span class="dot live livedot"></span></a>
+      <a class="navitem" href="#agentCard" data-nav="agentCard"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.5-3.5 4-5 7-5s5.5 1.5 7 5"/></svg>Agent</a>
+      <a class="navitem" href="#fxCard" data-nav="fxCard"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 21l-4-4 4-4"/></svg>Live FX</a>
+      <a class="navitem" href="#sec-activity" data-nav="sec-activity"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Activity</a>
+    <div class="side-foot">Stellar testnet demo<br>No real funds · 4 escrow modes</div>
+  </aside>
 <main>
   <div class="topbar rise">
-    <div class="wordmark">Vault<span>Work</span></div>
-    <div class="top-actions">
+    <div class="crumb"><b>VaultWork</b><span class="sep">/</span><span id="crumbSec">Escrow</span></div>
+    <div class="top-actions"><button class="act secondary inline" id="openPaletteTop">⌘K</button>
       <div class="lang">
         <button id="langEn" class="on">EN</button>
         <button id="langId">ID</button>
@@ -184,11 +287,19 @@
       <button class="act secondary inline" id="connectWallet" data-i18n="walletB"></button>
     </div>
   </div>
+  <nav class="mobilenav">
+    <a class="on" href="#sec-escrow" data-nav="sec-escrow">Escrow</a>
+    <a href="#contractCard" data-nav="contractCard">Contract</a>
+    <a href="#streamCard" data-nav="streamCard">Streaming</a>
+    <a href="#agentCard" data-nav="agentCard">Agent</a>
+    <a href="#fxCard" data-nav="fxCard">Live FX</a>
+    <a href="#sec-activity" data-nav="sec-activity">Activity</a>
+  </nav>
   <p class="mono" id="walletInfo"></p>
 
   <div class="hero rise d1">
-    <div class="eyebrow"><span class="dot live"></span> Stellar · Escrow</div>
-    <h1>Vault<em>Work</em></h1>
+    <div class="eyebrow"><span class="dot live"></span>Live on Stellar testnet</div>
+    <h1>Escrow that protects <em>freelancers</em></h1>
     <p class="tag" data-i18n="tag"></p>
     <span class="badge" data-i18n="badge"></span>
   </div>
@@ -200,10 +311,12 @@
     <div class="step"><b>04</b><p data-i18n="s4"></p></div>
   </div>
 
+  <div class="seclabel" id="sec-escrow">Escrow <span class="count">4 modes</span><span class="hint"><kbd>⌘K</kbd> for commands</span></div>
   <div class="tabs rise d3">
     <button id="tabApproval" class="on"><b data-i18n="modeA"></b><small data-i18n="modeAd"></small></button>
     <button id="tabTimelock"><b data-i18n="modeT"></b><small data-i18n="modeTd"></small></button>
   </div>
+  <p class="modedesc" id="modeDesc"></p>
 
   <div class="grid rise d4">
     <section class="card">
@@ -275,14 +388,15 @@
     <button class="act secondary" id="dlReceipt" data-i18n="dlB"></button>
   </section>
 
-  <section class="status show rise d5" id="contractCard">
-    <h2>Soroban contract mode · live on testnet</h2>
+  <div class="seclabel">On-chain <span class="count">Soroban</span></div>
+  <section class="status show reveal" id="contractCard">
+    <h2>Soroban contract mode <span class="tagpill"><i></i>live · testnet</span></h2>
     <p class="how" id="contractBody">Loading deployed escrow contract state…</p>
     <p class="mono" id="contractMeta"></p>
   </section>
 
-  <section class="status show rise d5" id="streamCard">
-    <h2>Streaming milestones · Soroban, vesting live per second</h2>
+  <section class="status show reveal" id="streamCard">
+    <h2>Streaming milestones <span class="tagpill"><i></i>vesting per second</span></h2>
     <p class="how">A streaming escrow contract pays the freelancer continuously — funds vest linearly every second, withdrawable anytime. The client can cancel, but only the <b>unvested</b> remainder comes back. Watch it tick:</p>
     <p class="bignum" id="streamVested">…</p>
     <p class="how" id="streamSub">vested so far</p>
@@ -290,14 +404,15 @@
     <p class="mono" id="streamMeta">Loading streaming contract state…</p>
   </section>
 
-  <section class="status show rise d6" id="agentCard">
-    <h2>Agent mode · an AI agent hires a human</h2>
+  <div class="seclabel">Automation <span class="count">2</span></div>
+  <section class="status show reveal" id="agentCard">
+    <h2>Agent mode <span class="tagpill"><i></i>AI hires human</span></h2>
     <p class="how">Every VaultWork action is one REST call, so an autonomous agent can lock escrow, verify proof-of-funds, check delivery and release payment with zero human clicks. Run it yourself: <span class="mono">VAULTWORK_API=https://vaultwork-delta.vercel.app node scripts/agent-hire.mjs</span></p>
     <p class="mono" id="agentMeta">Loading last recorded agent run…</p>
   </section>
 
-  <section class="status show rise d6" id="fxCard">
-    <h2>What the freelancer actually receives · live rate</h2>
+  <section class="status show reveal" id="fxCard">
+    <h2>What the freelancer actually receives <span class="tagpill"><i></i>live rate</span></h2>
     <p class="how">Path payments convert XLM to USDC on Stellar itself. Live quote from Horizon mainnet path finding (read-only — the escrow demo runs on testnet):</p>
     <div class="fxrow">
       <div><label>Amount (XLM)</label><input id="fxAmount" value="100"></div>
@@ -307,13 +422,23 @@
     <p class="mono" id="fxMeta"></p>
   </section>
 
-  <div class="log rise d6" id="log"></div>
+  <div class="seclabel" id="sec-activity">Activity <span class="count" id="logCount">0</span></div>
+  <div class="log reveal" id="log"></div>
   <footer data-i18n="foot"></footer>
 </main>
+</div>
+
+<div class="palette-wrap" id="paletteWrap" role="dialog" aria-label="Command palette">
+  <div class="palette">
+    <input id="paletteInput" placeholder="Type a command or search…" autocomplete="off">
+    <div class="pal-list" id="paletteList"></div>
+    <div class="pal-foot"><span><kbd>↑↓</kbd> navigate</span><span><kbd>↵</kbd> run</span><span><kbd>esc</kbd> close</span></div>
+  </div>
+</div>
 <script>
 const T = {
   en: {
-    tag: "Escrow that protects freelancers. The client locks the money on Stellar up front — the freelancer sees it's real before starting, and nobody can take it alone.",
+    tag: "The client locks the money on Stellar up front — the freelancer sees it's real before starting, and nobody can take it alone.",
     badge: "Stellar testnet demo — no real funds",
     s1: "Client locks payment in escrow", s2: "Freelancer starts work, money is provably there",
     s3: "Client approves → release together (2-of-3)", s4: "Dispute? Arbiter + one side settles it",
@@ -346,7 +471,7 @@ const T = {
     proofLocked: "locked in escrow right now", shareIt: "Send this link to the other party — it proves the funds are locked, live from Horizon.",
   },
   id: {
-    tag: "Escrow yang melindungi freelancer. Klien mengunci uang di Stellar di awal — freelancer lihat uangnya nyata sebelum mulai, dan tidak ada yang bisa mengambilnya sendirian.",
+    tag: "Klien mengunci uang di Stellar di awal — freelancer lihat uangnya nyata sebelum mulai, dan tidak ada yang bisa mengambilnya sendirian.",
     badge: "Demo Stellar testnet — bukan uang asli",
     s1: "Klien mengunci bayaran di escrow", s2: "Freelancer mulai kerja, uang terbukti ada",
     s3: "Klien approve → cairkan bersama (2-of-3)", s4: "Sengketa? Arbiter + satu pihak memutuskan",
@@ -388,11 +513,13 @@ function applyLang() {
   document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
   $("langEn").classList.toggle("on", lang === "en");
   $("langId").classList.toggle("on", lang === "id");
+  $("modeDesc").textContent = t(mode === "approval" ? "modeAd" : "modeTd");
 }
 $("langEn").onclick = () => { lang = "en"; applyLang(); };
 $("langId").onclick = () => { lang = "id"; applyLang(); };
 function setMode(m) {
   mode = m;
+  $("modeDesc").textContent = t(m === "approval" ? "modeAd" : "modeTd");
   $("tabApproval").classList.toggle("on", m === "approval");
   $("tabTimelock").classList.toggle("on", m === "timelock");
   $("approvalCard").style.display = m === "approval" ? "" : "none";
@@ -403,7 +530,8 @@ $("tabApproval").onclick = () => setMode("approval");
 $("tabTimelock").onclick = () => setMode("timelock");
 function log(msg, cls = "") {
   const p = document.createElement("p"); p.className = (cls + " new").trim(); p.innerHTML = msg;
-  $("log").appendChild(p); p.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  $("log").appendChild(p);
+  $("logCount").textContent = $("log").children.length;
 }
 async function api(path, body) {
   const r = await fetch(path, { method: body ? "POST" : "GET",
@@ -674,6 +802,75 @@ async function loadFx() {
 }
 $("fxBtn").onclick = loadFx;
 loadFx();
+
+// --- v6: command palette, scrollspy, reveal (Linear-style craft) -----
+const go = id => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+const COMMANDS = [
+  { label: "Create 3 demo accounts", grp: "Action", run: () => { go("sec-escrow"); if (!$("mkAccounts").disabled) $("mkAccounts").click(); } },
+  { label: "Lock escrow", grp: "Action", run: () => { go("sec-escrow"); $("amount").focus(); } },
+  { label: "Quote live FX rate", grp: "Action", run: () => { go("fxCard"); loadFx(); } },
+  { label: "Copy proof-of-funds link", grp: "Action", run: () => $("copyProof").click() },
+  { label: "Connect Freighter wallet", grp: "Action", run: () => $("connectWallet").click() },
+  { label: "Approval mode · 2-of-3 multisig", grp: "Mode", run: () => { setMode("approval"); go("sec-escrow"); } },
+  { label: "Time-lock mode · claimable balance", grp: "Mode", run: () => { setMode("timelock"); go("sec-escrow"); } },
+  { label: "Toggle language EN / ID", grp: "Action", run: () => { lang = lang === "en" ? "id" : "en"; applyLang(); } },
+  { label: "Go to Escrow", grp: "Navigate", run: () => go("sec-escrow") },
+  { label: "Go to Soroban contract", grp: "Navigate", run: () => go("contractCard") },
+  { label: "Go to Streaming milestones", grp: "Navigate", run: () => go("streamCard") },
+  { label: "Go to Agent mode", grp: "Navigate", run: () => go("agentCard") },
+  { label: "Go to Live FX", grp: "Navigate", run: () => go("fxCard") },
+  { label: "Go to Activity log", grp: "Navigate", run: () => go("sec-activity") },
+];
+let palSel = 0, palItems = COMMANDS;
+function renderPalette() {
+  const q = $("paletteInput").value.trim().toLowerCase();
+  palItems = COMMANDS.filter(c => c.label.toLowerCase().includes(q));
+  palSel = Math.min(palSel, Math.max(0, palItems.length - 1));
+  $("paletteList").innerHTML = palItems.length
+    ? palItems.map((c, i) => `<div class="pal-item${i === palSel ? " sel" : ""}" data-i="${i}">${c.label}<span class="grp">${c.grp}</span></div>`).join("")
+    : `<div class="pal-empty">No commands match</div>`;
+  document.querySelectorAll(".pal-item").forEach(el => {
+    el.onmouseenter = () => { palSel = +el.dataset.i; renderPalette(); };
+    el.onclick = () => runPalette(+el.dataset.i);
+  });
+}
+function runPalette(i) { const c = palItems[i]; closePalette(); if (c) setTimeout(c.run, 30); }
+function openPalette() {
+  $("paletteWrap").classList.add("open");
+  $("paletteInput").value = ""; palSel = 0; renderPalette();
+  setTimeout(() => $("paletteInput").focus(), 20);
+}
+function closePalette() { $("paletteWrap").classList.remove("open"); }
+$("openPalette").onclick = openPalette;
+$("openPaletteTop").onclick = openPalette;
+$("paletteWrap").addEventListener("click", e => { if (e.target === $("paletteWrap")) closePalette(); });
+$("paletteInput").addEventListener("input", () => { palSel = 0; renderPalette(); });
+document.addEventListener("keydown", e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPalette(); return; }
+  if (!$("paletteWrap").classList.contains("open")) return;
+  if (e.key === "Escape") closePalette();
+  else if (e.key === "ArrowDown") { e.preventDefault(); palSel = Math.min(palSel + 1, palItems.length - 1); renderPalette(); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); palSel = Math.max(palSel - 1, 0); renderPalette(); }
+  else if (e.key === "Enter") { e.preventDefault(); runPalette(palSel); }
+});
+// Scrollspy: sidebar/mobile active state + breadcrumb
+const NAVSECTIONS = [["sec-escrow","Escrow"],["contractCard","Contract"],["streamCard","Streaming"],
+  ["agentCard","Agent"],["fxCard","Live FX"],["sec-activity","Activity"]];
+const spy = new IntersectionObserver(entries => {
+  entries.forEach(en => {
+    if (!en.isIntersecting) return;
+    document.querySelectorAll("[data-nav]").forEach(a =>
+      a.classList.toggle("on", a.dataset.nav === en.target.id));
+    const found = NAVSECTIONS.find(([id]) => id === en.target.id);
+    if (found) $("crumbSec").textContent = found[1];
+  });
+}, { rootMargin: "-30% 0px -60% 0px" });
+NAVSECTIONS.forEach(([id]) => { const el = $(id); if (el) spy.observe(el); });
+// Reveal on scroll
+const revealer = new IntersectionObserver(entries =>
+  entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); revealer.unobserve(en.target); } }),
+  { threshold: .08 });
+document.querySelectorAll(".reveal").forEach(el => revealer.observe(el));
 </script>
 </body>
 </html>
