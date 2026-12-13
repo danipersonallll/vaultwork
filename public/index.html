@@ -551,9 +551,9 @@ async function loadFx() {
   try {
     const r = await fetch(`/api/fx?amount=${encodeURIComponent(amount)}`); const q = await r.json();
     if (q.error) throw new Error(q.error);
-    $("fxMain").textContent =
+    $("fxMain").innerHTML =
       `${q.amountXlm} XLM ≈ ${q.usdc} USDC` +
-      (q.idrEstimate ? ` ≈ Rp${q.idrEstimate.toLocaleString("id-ID")}` : "");
+      (q.idrEstimate ? ` <span style="font-size:.62em;opacity:.65;font-weight:600">≈ Rp${q.idrEstimate.toLocaleString("id-ID")} for Indonesian freelancers</span>` : "");
     $("fxMeta").textContent =
       `1 XLM ≈ ${q.usdcPerXlm} USDC` +
       (q.idrPerXlm ? ` ≈ Rp${q.idrPerXlm.toLocaleString("id-ID")}` : "") +
