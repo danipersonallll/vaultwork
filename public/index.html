@@ -284,11 +284,12 @@ function showStatus(pct, text, done = false) {
   pill.className = "pill " + (done ? "done" : "locked");
 }
 $("mkAccounts").onclick = async e => {
-  e.target.disabled = true;
+  const btn = e.target, label = btn.textContent;
+  btn.disabled = true; btn.textContent = "Creating accounts on Stellar testnet… ~10s";
+  log("Creating 3 testnet accounts…", "ok");
   try {
-    client = await api("/api/accounts", {});
-    freelancer = await api("/api/accounts", {});
-    arbiter = await api("/api/accounts", {});
+    [client, freelancer, arbiter] = await Promise.all([
+      api("/api/accounts", {}), api("/api/accounts", {}), api("/api/accounts", {})]);
     const f = await api("/api/faucet/usdc", { secret: client.secret, publicKey: client.publicKey, amount: "1000" });
     usdcAsset = f.asset;
     await api("/api/faucet/usdc", { secret: freelancer.secret, publicKey: freelancer.publicKey, amount: "1" });
@@ -297,7 +298,7 @@ $("mkAccounts").onclick = async e => {
     $("mkEscrow").disabled = false;
     log(t("funded"), "ok");
   } catch (err) { log(err.message, "bad"); }
-  e.target.disabled = false;
+  btn.disabled = false; btn.textContent = label;
 };
 $("mkEscrow").onclick = async e => {
   e.target.disabled = true; releasedTotal = 0;
