@@ -5,103 +5,207 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VaultWork — escrow that protects freelancers</title>
 <style>
+  /* VaultWork design system — references: Mercury (dark editorial canvas,
+     serif display, single accent), Linear (hairlines, 4px grid, restraint),
+     Stripe (tabular numerals, alignment). No gradients, no glass. */
   :root{
-    --bg:#070b16; --panel:#0e1526; --panel2:#111b31; --line:#1f2c4d;
-    --ink:#eef2ff; --muted:#93a4c9; --gold:#ffd166; --mint:#3ddc97;
-    --red:#ff6b6b; --violet:#8b7bff; --radius:16px;
+    --bg:#0f0f11; --surface:#161619; --surface2:#1b1b1f;
+    --line:rgba(236,233,226,.09); --line2:rgba(236,233,226,.18);
+    --ink:#ece9e2; --muted:#a39e93; --faint:#6f6a60;
+    --brass:#c9a45c; --brass-ink:#171204;
+    --green:#63b47e; --red:#dd7a6a;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+    --serif:"Iowan Old Style",Charter,Georgia,"Times New Roman",serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    --ease:cubic-bezier(.22,.61,.21,1);
   }
   *{box-sizing:border-box}
-  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:
-    radial-gradient(900px 500px at 85% -10%,rgba(139,123,255,.22),transparent 60%),
-    radial-gradient(800px 480px at -10% 10%,rgba(255,209,102,.13),transparent 55%),var(--bg);
-    color:var(--ink);min-height:100vh}
-  main{max-width:980px;margin:0 auto;padding:36px 20px 72px}
-  header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
-  h1{font-size:2.7rem;margin:0;letter-spacing:-.02em}
-  h1 span{color:var(--gold)}
-  .tag{color:var(--muted);font-size:1.08rem;line-height:1.55;max-width:640px;margin:10px 0 0}
-  .badge{display:inline-block;border:1px solid var(--gold);color:var(--gold);border-radius:999px;
-    padding:3px 12px;font-size:.8rem;font-weight:600;margin-top:14px}
-  .lang{display:flex;gap:6px}
-  .lang button{background:var(--panel);color:var(--muted);border:1px solid var(--line);
-    border-radius:999px;padding:7px 16px;font-weight:700;cursor:pointer}
-  .lang button.on{background:var(--gold);color:#1a1400;border-color:var(--gold)}
-  .steps{display:flex;gap:8px;flex-wrap:wrap;margin:28px 0 6px}
-  .step{flex:1;min-width:150px;background:var(--panel);border:1px solid var(--line);
-    border-radius:var(--radius);padding:14px 16px}
-  .step b{color:var(--gold);font-size:.8rem;letter-spacing:.08em}
-  .step p{margin:6px 0 0;color:var(--muted);font-size:.92rem;line-height:1.45}
-  .tabs{display:flex;gap:8px;margin:26px 0 0;flex-wrap:wrap}
-  .tabs button{flex:1;min-width:220px;text-align:left;background:var(--panel);color:var(--ink);
-    border:1px solid var(--line);border-radius:var(--radius);padding:16px;cursor:pointer}
-  .tabs button.on{border-color:var(--gold);background:var(--panel2)}
-  .tabs b{font-size:1.02rem}.tabs small{display:block;color:var(--muted);margin-top:5px;line-height:1.45}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
-  @media(max-width:720px){.grid{grid-template-columns:1fr}h1{font-size:2.1rem}}
-  .card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
-    border-radius:var(--radius);padding:20px}
-  .card h2{margin:0 0 8px;font-size:1.08rem}
-  .how{color:var(--muted);line-height:1.55;font-size:.94rem}
-  label{display:block;font-size:.83rem;color:var(--muted);margin:12px 0 5px;font-weight:600}
-  input,select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);
-    background:#0a1122;color:var(--ink);font-size:.95rem}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+    font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;min-height:100vh}
+  ::selection{background:var(--brass);color:var(--brass-ink)}
+  main{max-width:1020px;margin:0 auto;padding:0 24px 80px}
+
+  /* entrance motion */
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .rise{animation:rise .7s var(--ease) both}
+  .d1{animation-delay:.05s}.d2{animation-delay:.12s}.d3{animation-delay:.19s}
+  .d4{animation-delay:.26s}.d5{animation-delay:.33s}.d6{animation-delay:.4s}
+
+  /* top bar */
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:20px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .wordmark{font-family:var(--serif);font-size:1.3rem;font-weight:600;letter-spacing:.01em}
+  .wordmark span{color:var(--brass)}
+  .top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .lang{display:flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden}
+  .lang button{height:36px;padding:0 14px;background:transparent;color:var(--muted);
+    border:0;font:600 .8rem var(--sans);letter-spacing:.06em;cursor:pointer;
+    transition:background .2s,color .2s}
+  .lang button.on{background:var(--ink);color:#111}
+  .lang button:not(.on):hover{color:var(--ink)}
+
+  /* hero */
+  .hero{padding:56px 0 8px;max-width:720px}
+  .eyebrow{display:flex;align-items:center;gap:8px;color:var(--brass);
+    font-size:.72rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--green);flex:none}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .dot.live{animation:pulse 2s ease-in-out infinite}
+  h1{font-family:var(--serif);font-weight:500;font-size:clamp(2.4rem,6vw,3.6rem);
+    line-height:1.08;letter-spacing:-.01em;margin:18px 0 0}
+  h1 em{font-style:italic;color:var(--brass)}
+  .tag{color:var(--muted);font-size:1.06rem;line-height:1.65;margin:18px 0 0;max-width:600px}
+  .badge{display:inline-block;margin-top:20px;color:var(--muted);font-size:.8rem;
+    border:1px solid var(--line2);border-radius:999px;padding:5px 14px}
+
+  /* steps: editorial numbered row */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:48px 0 0;
+    border-top:1px solid var(--line)}
+  .step{padding:18px 20px 4px 0}
+  .step b{font-family:var(--serif);font-style:italic;font-weight:500;color:var(--brass);font-size:1rem}
+  .step p{margin:8px 0 0;color:var(--muted);font-size:.88rem;line-height:1.5}
+
+  /* mode tabs: segmented */
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:40px 0 0}
+  .tabs button{text-align:left;background:var(--surface);color:var(--ink);
+    border:1px solid var(--line);border-radius:8px;padding:18px 20px;cursor:pointer;
+    font-family:var(--sans);transition:border-color .25s,background .25s,transform .25s var(--ease)}
+  .tabs button:hover{border-color:var(--line2);transform:translateY(-1px)}
+  .tabs button.on{border-color:var(--brass);background:var(--surface2)}
+  .tabs b{font-size:.98rem;font-weight:600}
+  .tabs small{display:block;color:var(--muted);margin-top:6px;line-height:1.55;font-size:.87rem}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  .card,.status{background:var(--surface);border:1px solid var(--line);
+    border-radius:8px;padding:24px;margin-top:12px}
+  .grid .card{margin-top:0}
+  .card h2,.status h2{margin:0;font-size:.95rem;font-weight:600;letter-spacing:.01em}
+  .how{color:var(--muted);line-height:1.65;font-size:.9rem;margin:10px 0 0}
+  .how b{color:var(--ink);font-weight:600}
+
+  /* forms: one height, baseline-aligned */
+  label{display:block;font-size:.72rem;font-weight:700;letter-spacing:.12em;
+    text-transform:uppercase;color:var(--faint);margin:18px 0 8px}
+  input,select{width:100%;height:42px;padding:0 12px;border-radius:6px;
+    border:1px solid var(--line2);background:#101013;color:var(--ink);
+    font:500 .95rem var(--sans);font-variant-numeric:tabular-nums;
+    transition:border-color .2s,box-shadow .2s;appearance:none}
+  select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23a39e93' fill='none' stroke-width='1.5'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+  input:focus,select:focus{outline:0;border-color:var(--brass);
+    box-shadow:0 0 0 3px rgba(201,164,92,.18)}
   .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  button.act{margin-top:16px;background:var(--gold);color:#1a1400;border:0;border-radius:11px;
-    padding:12px 18px;font-weight:800;cursor:pointer;width:100%;font-size:.98rem}
-  button.act.secondary{background:#1c2a4d;color:var(--ink)}
-  button.act.mint{background:var(--mint);color:#04240f}
-  button.act:disabled{opacity:.45;cursor:not-allowed}
-  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.76rem;
-    word-break:break-all;color:var(--muted);line-height:1.6}
-  .status{margin-top:16px;background:var(--panel);border:1px solid var(--line);
-    border-radius:var(--radius);padding:18px;display:none}
-  .status.show{display:block}
-  .pill{display:inline-block;border-radius:999px;padding:3px 12px;font-size:.8rem;font-weight:800}
-  .pill.locked{background:rgba(255,209,102,.15);color:var(--gold)}
-  .pill.open{background:rgba(61,220,151,.15);color:var(--mint)}
-  .pill.done{background:rgba(139,123,255,.18);color:var(--violet)}
-  .bar{height:10px;background:#0a1122;border-radius:999px;overflow:hidden;margin:12px 0 6px}
-  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--violet),var(--mint));
-    width:0;transition:width .6s ease}
-  .log{margin-top:16px;background:#0a1122;border:1px solid var(--line);border-radius:var(--radius);
-    padding:16px 18px;min-height:80px}
-  .log p{margin:7px 0;font-size:.93rem;line-height:1.5}
-  .ok{color:var(--mint)}.bad{color:var(--red)}
-  a{color:var(--gold)}
-  footer{color:var(--muted);line-height:1.6;margin-top:28px;font-size:.93rem}
+  .row label{margin-top:18px}
+  .fxrow{display:grid;grid-template-columns:minmax(140px,220px) auto;gap:12px;
+    align-items:end;max-width:420px}
+  .fxrow label{margin-top:18px}
+
+  /* buttons: single height system */
+  button.act{display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    height:42px;padding:0 20px;margin-top:20px;width:100%;
+    background:var(--brass);color:var(--brass-ink);border:1px solid var(--brass);
+    border-radius:6px;font:600 .92rem var(--sans);cursor:pointer;
+    transition:transform .18s var(--ease),background .2s,border-color .2s,opacity .2s}
+  button.act:hover:not(:disabled){transform:translateY(-1px);background:#d4af68}
+  button.act:active:not(:disabled){transform:translateY(0) scale(.985)}
+  button.act:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+  button.act.secondary{background:transparent;color:var(--ink);border-color:var(--line2)}
+  button.act.secondary:hover:not(:disabled){background:var(--surface2);border-color:rgba(236,233,226,.32)}
+  button.act.mint{background:var(--green);border-color:var(--green);color:#08130c}
+  button.act.mint:hover:not(:disabled){background:#71c08a}
+  button.act:disabled{opacity:.38;cursor:not-allowed}
+  #approvalCard,#timelockCard{grid-column:1/-1}
+  #approvalCard select{max-width:320px}
+  .btn-stack{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+  .btn-stack button.act{margin-top:0}
+  button.act.inline{width:auto;margin-top:0;height:36px;padding:0 16px;font-size:.85rem}
+  .fxrow button.act{margin-top:0;width:auto;min-width:120px}
+
+  .mono{font-family:var(--mono);font-size:.74rem;word-break:break-all;
+    color:var(--faint);line-height:1.7;margin:14px 0 0}
+  .mono:empty{margin:0}
+  a{color:var(--brass);text-decoration:none;border-bottom:1px solid rgba(201,164,92,.35);
+    transition:border-color .2s}
+  a:hover{border-color:var(--brass)}
+
+  .status{display:none}
+  .status.show{display:block;animation:rise .55s var(--ease) both}
+  .pill{display:inline-block;border-radius:999px;padding:4px 12px;
+    font-size:.7rem;font-weight:700;letter-spacing:.14em}
+  .pill.locked{background:rgba(201,164,92,.14);color:var(--brass)}
+  .pill.open,.pill.done{background:rgba(99,180,126,.14);color:var(--green)}
+  .bar{height:4px;background:rgba(236,233,226,.08);border-radius:2px;overflow:hidden;margin:16px 0 4px}
+  .bar i{display:block;height:100%;background:var(--brass);width:0;
+    transition:width .9s var(--ease)}
+  #streamBar{background:var(--green)}
+
+  .bignum{font-family:var(--serif);font-weight:500;font-size:2.3rem;line-height:1.1;
+    margin:20px 0 4px;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+  .bignum .unit{font-size:1.05rem;color:var(--muted)}
+  #streamVested{color:var(--ink)}
+  #fxMain{font-size:1.7rem}
+  #fxMain .idr{font-family:var(--sans);font-size:.78rem;color:var(--faint);font-weight:500}
+
+  .log{margin-top:12px;border:1px solid var(--line);border-radius:8px;
+    padding:8px 24px;background:#101013;min-height:64px}
+  .log p{margin:0;padding:11px 0;font-size:.9rem;line-height:1.55;color:var(--muted);
+    border-bottom:1px solid var(--line)}
+  .log p:last-child{border-bottom:0}
+  @keyframes login{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+  .log p.new{animation:login .45s var(--ease) both}
+  .ok{color:var(--green)!important}.bad{color:var(--red)!important}
+  footer{color:var(--faint);line-height:1.7;margin-top:36px;font-size:.88rem;
+    border-top:1px solid var(--line);padding-top:24px;max-width:680px}
+
+  @media(max-width:760px){
+    main{padding:0 16px 64px}
+    .steps{grid-template-columns:1fr 1fr}
+    .tabs,.grid,.btn-stack{grid-template-columns:1fr}
+    .hero{padding-top:40px}
+    .card,.status{padding:20px}
+    .fxrow{grid-template-columns:1fr auto}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+    html{scroll-behavior:auto}
+  }
 </style>
 </head>
 <body>
 <main>
-  <header>
-    <div>
-      <h1>Vault<span>Work</span></h1>
-      <p class="tag" data-i18n="tag"></p>
-      <span class="badge" data-i18n="badge"></span>
-    </div>
-    <div>
+  <div class="topbar rise">
+    <div class="wordmark">Vault<span>Work</span></div>
+    <div class="top-actions">
       <div class="lang">
         <button id="langEn" class="on">EN</button>
         <button id="langId">ID</button>
       </div>
-      <button class="act secondary" id="connectWallet" style="margin-top:10px" data-i18n="walletB"></button>
-      <p class="mono" id="walletInfo"></p>
+      <button class="act secondary inline" id="connectWallet" data-i18n="walletB"></button>
     </div>
-  </header>
+  </div>
+  <p class="mono" id="walletInfo"></p>
 
-  <div class="steps">
+  <div class="hero rise d1">
+    <div class="eyebrow"><span class="dot live"></span> Stellar · Escrow</div>
+    <h1>Vault<em>Work</em></h1>
+    <p class="tag" data-i18n="tag"></p>
+    <span class="badge" data-i18n="badge"></span>
+  </div>
+
+  <div class="steps rise d2">
     <div class="step"><b>01</b><p data-i18n="s1"></p></div>
     <div class="step"><b>02</b><p data-i18n="s2"></p></div>
     <div class="step"><b>03</b><p data-i18n="s3"></p></div>
     <div class="step"><b>04</b><p data-i18n="s4"></p></div>
   </div>
 
-  <div class="tabs">
+  <div class="tabs rise d3">
     <button id="tabApproval" class="on"><b data-i18n="modeA"></b><small data-i18n="modeAd"></small></button>
     <button id="tabTimelock"><b data-i18n="modeT"></b><small data-i18n="modeTd"></small></button>
   </div>
 
-  <div class="grid">
+  <div class="grid rise d4">
     <section class="card">
       <h2 data-i18n="accountsH"></h2>
       <p class="how" data-i18n="accountsD"></p>
@@ -132,18 +236,22 @@
       <label data-i18n="milestoneL"></label>
       <select id="milestone"><option value="50">50%</option><option value="30">30%</option>
         <option value="20">20%</option><option value="100">100%</option></select>
-      <button class="act mint" id="release" disabled data-i18n="releaseB"></button>
-      <button class="act secondary" id="refund" disabled data-i18n="refundB"></button>
-      <button class="act secondary" id="solo" disabled data-i18n="soloB"></button>
-      <button class="act secondary" id="walletRelease" disabled data-i18n="walletReleaseB"></button>
+      <div class="btn-stack">
+        <button class="act mint" id="release" disabled data-i18n="releaseB"></button>
+        <button class="act secondary" id="refund" disabled data-i18n="refundB"></button>
+        <button class="act secondary" id="solo" disabled data-i18n="soloB"></button>
+        <button class="act secondary" id="walletRelease" disabled data-i18n="walletReleaseB"></button>
+      </div>
     </section>
 
     <section class="card" id="timelockCard" style="display:none">
       <h2 data-i18n="claimH"></h2>
       <p class="how" data-i18n="claimD"></p>
-      <button class="act mint" id="claim" disabled data-i18n="claimB"></button>
-      <button class="act secondary" id="reclaim" disabled data-i18n="reclaimB"></button>
-      <button class="act secondary" id="walletClaim" disabled data-i18n="walletClaimB"></button>
+      <div class="btn-stack">
+        <button class="act mint" id="claim" disabled data-i18n="claimB"></button>
+        <button class="act secondary" id="reclaim" disabled data-i18n="reclaimB"></button>
+        <button class="act secondary" id="walletClaim" disabled data-i18n="walletClaimB"></button>
+      </div>
     </section>
   </div>
 
@@ -154,53 +262,52 @@
   </section>
 
   <section class="status" id="proofCard">
-    <h2 data-i18n="proofH" style="margin:0 0 8px"></h2>
+    <h2 data-i18n="proofH"></h2>
     <p class="how" id="proofBody"></p>
     <p class="mono" id="proofMeta"></p>
     <button class="act secondary" id="copyProof" data-i18n="copyB"></button>
   </section>
 
   <section class="status" id="receiptCard">
-    <h2 data-i18n="receiptH" style="margin:0 0 8px"></h2>
+    <h2 data-i18n="receiptH"></h2>
     <p class="how" id="receiptBody"></p>
     <p class="mono" id="receiptMeta"></p>
     <button class="act secondary" id="dlReceipt" data-i18n="dlB"></button>
   </section>
 
-  <section class="status show" id="contractCard">
-    <h2 style="margin:0 0 8px">Soroban contract mode · live on testnet</h2>
+  <section class="status show rise d5" id="contractCard">
+    <h2>Soroban contract mode · live on testnet</h2>
     <p class="how" id="contractBody">Loading deployed escrow contract state…</p>
     <p class="mono" id="contractMeta"></p>
   </section>
 
-
-  <section class="status show" id="streamCard">
-    <h2 style="margin:0 0 8px">Streaming milestones · Soroban, vesting live per second</h2>
+  <section class="status show rise d5" id="streamCard">
+    <h2>Streaming milestones · Soroban, vesting live per second</h2>
     <p class="how">A streaming escrow contract pays the freelancer continuously — funds vest linearly every second, withdrawable anytime. The client can cancel, but only the <b>unvested</b> remainder comes back. Watch it tick:</p>
-    <p style="font-size:2rem;font-weight:800;margin:14px 0 2px;color:var(--mint)" id="streamVested">…</p>
+    <p class="bignum" id="streamVested">…</p>
     <p class="how" id="streamSub">vested so far</p>
     <div class="bar"><i id="streamBar"></i></div>
     <p class="mono" id="streamMeta">Loading streaming contract state…</p>
   </section>
 
-  <section class="status show" id="agentCard">
-    <h2 style="margin:0 0 8px">Agent mode · an AI agent hires a human</h2>
+  <section class="status show rise d6" id="agentCard">
+    <h2>Agent mode · an AI agent hires a human</h2>
     <p class="how">Every VaultWork action is one REST call, so an autonomous agent can lock escrow, verify proof-of-funds, check delivery and release payment with zero human clicks. Run it yourself: <span class="mono">VAULTWORK_API=https://vaultwork-delta.vercel.app node scripts/agent-hire.mjs</span></p>
     <p class="mono" id="agentMeta">Loading last recorded agent run…</p>
   </section>
 
-  <section class="status show" id="fxCard">
-    <h2 style="margin:0 0 8px">What the freelancer actually receives · live rate</h2>
+  <section class="status show rise d6" id="fxCard">
+    <h2>What the freelancer actually receives · live rate</h2>
     <p class="how">Path payments convert XLM to USDC on Stellar itself. Live quote from Horizon mainnet path finding (read-only — the escrow demo runs on testnet):</p>
-    <div class="row" style="max-width:420px">
+    <div class="fxrow">
       <div><label>Amount (XLM)</label><input id="fxAmount" value="100"></div>
-      <div><button class="act secondary" id="fxBtn">Quote</button></div>
+      <button class="act secondary" id="fxBtn">Quote</button>
     </div>
-    <p style="font-size:1.35rem;font-weight:800;margin:14px 0 2px" id="fxMain">…</p>
+    <p class="bignum" id="fxMain">…</p>
     <p class="mono" id="fxMeta"></p>
   </section>
 
-  <div class="log" id="log"></div>
+  <div class="log rise d6" id="log"></div>
   <footer data-i18n="foot"></footer>
 </main>
 <script>
@@ -295,7 +402,7 @@ function setMode(m) {
 $("tabApproval").onclick = () => setMode("approval");
 $("tabTimelock").onclick = () => setMode("timelock");
 function log(msg, cls = "") {
-  const p = document.createElement("p"); p.className = cls; p.innerHTML = msg;
+  const p = document.createElement("p"); p.className = (cls + " new").trim(); p.innerHTML = msg;
   $("log").appendChild(p); p.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 async function api(path, body) {
@@ -527,7 +634,7 @@ function tickStream() {
     const frac = Math.min(1, Math.max(0, (now - c.startTime) / (c.endTime - c.startTime)));
     vested = total * frac;
   }
-  $("streamVested").textContent = vested.toFixed(7) + " XLM";
+  $("streamVested").innerHTML = vested.toFixed(7) + ' <span class="unit">XLM vested</span>';
   $("streamSub").textContent =
     `vested of ${c.total} XLM · withdrawable now ${(vested - withdrawn).toFixed(7)} XLM` +
     (c.cancelled ? " · stream cancelled, vesting frozen" : " · ticking live, withdrawable anytime");
@@ -551,9 +658,14 @@ async function loadFx() {
   try {
     const r = await fetch(`/api/fx?amount=${encodeURIComponent(amount)}`); const q = await r.json();
     if (q.error) throw new Error(q.error);
-    $("fxMain").innerHTML =
-      `${q.amountXlm} XLM ≈ ${q.usdc} USDC` +
-      (q.idrEstimate ? ` <span style="font-size:.62em;opacity:.65;font-weight:600">≈ Rp${q.idrEstimate.toLocaleString("id-ID")} for Indonesian freelancers</span>` : "");
+    const target = Number(q.usdc), t0 = performance.now();
+    const idr = q.idrEstimate ? ` <span class="idr">≈ Rp${q.idrEstimate.toLocaleString("id-ID")} for Indonesian freelancers</span>` : "";
+    const step = now => {
+      const k = Math.min(1, (now - t0) / 650), e = 1 - Math.pow(1 - k, 3);
+      $("fxMain").innerHTML = `${q.amountXlm} <span class="unit">XLM ≈</span> ${(target * e).toFixed(4)} <span class="unit">USDC</span>` + (k >= 1 ? idr : "");
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
     $("fxMeta").textContent =
       `1 XLM ≈ ${q.usdcPerXlm} USDC` +
       (q.idrPerXlm ? ` ≈ Rp${q.idrPerXlm.toLocaleString("id-ID")}` : "") +
