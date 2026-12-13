@@ -1,0 +1,25 @@
+[package]
+name = "vaultwork-escrow"
+version = "0.1.0"
+edition = "2021"
+description = "VaultWork milestone escrow Soroban contract: client funds milestones up front, release/refund/dispute per milestone with an arbiter."
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+soroban-sdk = "30"
+
+[dev-dependencies]
+soroban-sdk = { version = "30", features = ["testutils"] }
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true

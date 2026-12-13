@@ -7,9 +7,9 @@ full payment up front loses the job; delivering first risks working for
 free. Existing escrow services take a cut, need accounts on both sides,
 and don't work for a $50 gig across borders.
 
-**VaultWork** ("hold it for now") is milestone escrow built purely from
-Stellar ledger primitives — no middleman holding funds, no smart
-contract deployment risk, fees of a fraction of a cent:
+**VaultWork** is milestone escrow on Stellar — no middleman holding
+funds, fees of a fraction of a cent, three modes from ledger primitives
+to a deployed Soroban contract:
 
 1. The client **locks the payment on-chain up front**. The freelancer
    can verify the money is real before starting work.
@@ -29,7 +29,7 @@ flowchart LR
     E -.->|ghosted: refund client + arbiter| C
 ```
 
-## Two modes, pick per gig
+## Three modes, pick per gig
 
 | | Approval mode (2-of-3 multisig) | Time-lock mode (claimable balance) |
 |---|---|---|
@@ -40,7 +40,16 @@ flowchart LR
 | Ghosting | Client + arbiter refund | Client reclaims after window |
 | Best for | Most gigs, ongoing work | Fixed-date deliverables, agent-to-human tasks |
 
-Both modes support **XLM and USDC**. The USDC issuer is configurable
+**Soroban contract mode** — a real Rust escrow contract
+([contracts/escrow](contracts/escrow), 7 unit tests) deployed on testnet:
+[`CBTL7SC7WYESYRRKKB3ZFEVYXBYVEZFUEVYTHOAVZJWGKDEIOWEJ4URV`](https://stellar.expert/explorer/testnet/contract/CBTL7SC7WYESYRRKKB3ZFEVYXBYVEZFUEVYTHOAVZJWGKDEIOWEJ4URV).
+`initialize / fund / approve_release / refund / dispute_resolve` with
+milestone state and events; funded with 30 XLM, milestone 1 released
+on-chain, double-release rejected (`MilestoneAlreadySettled`). Live
+state: `GET /api/contract` and the contract card in the demo UI. Full
+proof: [contracts/escrow/DEPLOYMENT.md](contracts/escrow/DEPLOYMENT.md).
+
+All modes support **XLM and USDC**. The USDC issuer is configurable
 via `USDC_ISSUER` and **defaults to Circle's official testnet USDC**
 (`GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`): the app
 adds the trustline, you fund at the
@@ -105,7 +114,7 @@ no secrets or database.
 ```bash
 npm install
 npm start            # demo UI (EN/ID) + API on http://localhost:3000
-npm test             # 19 offline unit tests
+npm test             # 20 offline unit tests (+ 7 Soroban contract tests: cd contracts/escrow && cargo test)
 npm run smoke        # v1 live proof: time-lock create/claim + reclaim
 npm run smoke:v2     # v2 live proof: multisig + USDC + milestones
 npm run smoke:v3     # v3 live proof: wallet-sign XDR flow, proof links,
@@ -127,6 +136,10 @@ reputation receipt after settlement.
   milestone releases, dispute/refund paths, live status.
 - `src/assets.js` — asset resolution, USDC issuer config, milestone splitting.
 - `src/proof.js` — shareable proof-of-funds + reputation receipts.
+- `src/soroban.js` — live state of the deployed Soroban escrow contract
+  via RPC simulation (`GET /api/contract`).
+- `contracts/escrow/` — Soroban escrow contract (Rust + soroban-sdk),
+  unit tests, deployment proof.
 - `src/server.js` — Express REST API + static demo UI (`public/`);
   exports the app, listens on `0.0.0.0:$PORT` when run directly.
 - `render.yaml` / `Dockerfile` — one-click deploy.
@@ -151,10 +164,10 @@ trustline to Circle's testnet USDC issuer. All hashes and accounts:
   hosted demo so judges skip the faucet captcha). Default mode is
   Circle's real testnet USDC; funding it needs the Circle faucet's web
   captcha, which cannot be automated — documented, not hidden.
-- **The arbiter is a trusted party** in approval mode — that's the
-  point of dispute resolution, but choose one both sides accept. A
-  Soroban contract could automate evidence rules later; multisig runs
-  today with zero deployment risk, which is why v2 chose it.
+- **The arbiter is a trusted party** in approval and contract modes —
+  that's the point of dispute resolution, but choose one both sides
+  accept. The Soroban contract enforces milestone accounting on-chain;
+  automating dispute *evidence* rules is roadmap.
 - **~3 XLM reserve** stays in each multisig escrow account (Stellar
   minimum balance for account + signers). Time-lock mode has no reserve.
 - **Wallet signing is the production path** (Freighter co-sign/claim,
@@ -166,8 +179,8 @@ trustline to Circle's testnet USDC issuer. All hashes and accounts:
 ## Roadmap
 
 1. IDR on/off-ramp guidance for Indonesian freelancers cashing out USDC.
-2. Soroban contract for automated dispute evidence and streaming
-   milestone releases.
+2. Soroban-automated dispute evidence and streaming milestone releases
+   on top of the deployed contract.
 3. Agent SDK wrapper around the REST API.
 4. Mainnet launch with Circle USDC and a vetted arbiter pool.
 

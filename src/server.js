@@ -43,6 +43,7 @@ import {
   releaseMultisig,
 } from "./multisig.js";
 import { getProof, getReceipt, proofLinkPath } from "./proof.js";
+import { ESCROW_CONTRACT_ID, getContractState } from "./soroban.js";
 
 const app = express();
 app.use(express.json());
@@ -77,7 +78,8 @@ async function usdcAsset() {
 
 app.get("/api/health", wrap(async () => ({
   ok: true, version: 3, network: "testnet",
-  modes: ["time-lock", "approval"], usdcMode: usdc.mode,
+  modes: ["time-lock", "approval", "soroban-contract"], usdcMode: usdc.mode,
+  sorobanContract: ESCROW_CONTRACT_ID,
 })));
 
 app.get("/api/config", wrap(async () => ({
@@ -85,6 +87,10 @@ app.get("/api/config", wrap(async () => ({
   horizon: "https://horizon-testnet.stellar.org",
   usdc: { mode: usdc.mode, asset: await usdcAsset(), faucetUrl: usdc.faucetUrl, note: usdc.note },
 })));
+
+// Soroban contract mode: live state of the deployed escrow contract.
+app.get("/api/contract", wrap(async () => getContractState()));
+app.get("/api/contract/:id", wrap(async (req) => getContractState(req.params.id)));
 
 // Create + Friendbot-fund a throwaway testnet account (demo onboarding).
 app.post("/api/accounts", wrap(async () => createFundedAccount()));

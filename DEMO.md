@@ -121,3 +121,23 @@ for the extension), signed XDR returns for co-sign + submit.
 - Funding that trustline needs the Circle faucet (web captcha, no API),
   which is why the one-click demo defaults to `USDC_ISSUER=demo` on
   Render while the code default is Circle. See README.
+
+## v4 — Soroban contract escrow (deployed, funded, milestone released)
+
+Contract: `CBTL7SC7WYESYRRKKB3ZFEVYXBYVEZFUEVYTHOAVZJWGKDEIOWEJ4URV`
+https://stellar.expert/explorer/testnet/contract/CBTL7SC7WYESYRRKKB3ZFEVYXBYVEZFUEVYTHOAVZJWGKDEIOWEJ4URV
+Source + 7 unit tests: `contracts/escrow/` · Full log:
+`contracts/escrow/DEPLOYMENT.md`
+
+- Terms: 30 XLM, 3 × 10 XLM milestones, native XLM SAC
+- fund 30 XLM: `127c6c894ed41b2657164427723748d79bc3f095cb4f6e6d3559c11559dbeaa0`
+- approve_release milestone 1 (10 XLM → freelancer):
+  `8ba36e5059c155ffff43aa9dfa64c558d4a07a49e3479b6f8ab2aeb908525cca`
+- Re-release attempt rejected on-chain: `MilestoneAlreadySettled` ✔
+- Live state via API: `GET /api/contract` (funded, m1 released, m2–m3 locked)
+
+## Demo video
+
+`vaultwork-demo.mp4` (94s, 1080p) — the flow shown executed for real
+on testnet during capture (lock 100 XLM `8c63c052e171…`, solo theft
+rejected `tx_bad_auth`, release `4916535a0663…`, receipt generated).

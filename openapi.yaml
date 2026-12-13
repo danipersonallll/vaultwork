@@ -15,6 +15,10 @@ paths:
     get:
       summary: Health + supported modes
       responses: { "200": { description: OK } }
+  /api/contract:
+    get:
+      summary: Live state of the deployed Soroban escrow contract (testnet)
+      responses: { "200": { description: Contract state with milestones } }
   /api/accounts:
     post:
       summary: Create a Friendbot-funded testnet account

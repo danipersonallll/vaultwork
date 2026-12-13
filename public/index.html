@@ -167,6 +167,12 @@
     <button class="act secondary" id="dlReceipt" data-i18n="dlB"></button>
   </section>
 
+  <section class="status show" id="contractCard">
+    <h2 style="margin:0 0 8px">Soroban contract mode · live on testnet</h2>
+    <p class="how" id="contractBody">Loading deployed escrow contract state…</p>
+    <p class="mono" id="contractMeta"></p>
+  </section>
+
   <div class="log" id="log"></div>
   <footer data-i18n="foot"></footer>
 </main>
@@ -456,6 +462,19 @@ if (sharedEscrow) showProof(`/?escrow=${encodeURIComponent(sharedEscrow)}`);
 
 applyLang();
 log(t("logStart"));
+
+// Soroban contract card: live state of the deployed escrow contract.
+fetch("/api/contract").then(r => r.json()).then(c => {
+  if (c.error) throw new Error(c.error);
+  const xlm = v => (Number(v) / 1e7).toLocaleString() + " XLM";
+  const ms = c.milestones.map((m, i) =>
+    `milestone ${i + 1}: ${xlm(m.amount)} ${m.released ? "released ✔" : m.refunded ? "refunded" : "locked"}`).join(" · ");
+  $("contractBody").textContent =
+    `A real Soroban escrow contract holds ${xlm(c.totalAmount)} for a 3-milestone gig — ${ms}. ` +
+    `Double-release is rejected on-chain. Source + tests in contracts/escrow.`;
+  $("contractMeta").innerHTML =
+    `contract <a target="_blank" rel="noopener" href="${c.explorer}">${c.contractId.slice(0, 12)}…</a>`;
+}).catch(e => { $("contractBody").textContent = "Contract state unavailable: " + e.message; });
 </script>
 </body>
 </html>
