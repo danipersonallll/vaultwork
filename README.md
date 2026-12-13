@@ -90,7 +90,9 @@ whole trust loop a freelancer actually lives:
 
 ## Live demo
 
-Deploy in one click: Render → New → Blueprint → this repo
+**Try it now: https://vaultwork-delta.vercel.app** (Stellar testnet, no real funds).
+
+Or deploy your own in one click: Render → New → Blueprint → this repo
 (`render.yaml` included, free tier, health check on `/api/health`), or
 `docker build -t vaultwork . && docker run -p 3000:3000 vaultwork`.
 The hosted demo sets `USDC_ISSUER=demo` so judges need no faucet
