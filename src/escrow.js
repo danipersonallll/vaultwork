@@ -12,8 +12,9 @@
 //     => if the freelancer ghosts and never claims inside the window,
 //        the client gets the money back. No race: after reclaimAt the
 //        freelancer predicate is false forever.
-// Limitations are documented in README.md (no early-release approval in v1;
-// that needs a Soroban contract, which is the roadmap).
+// This is "time-lock mode". For approval-based early release see
+// src/multisig.js ("approval mode": 2-of-3 multisig escrow account).
+// Both modes are asset-agnostic (XLM or a USD asset, see src/assets.js).
 
 import {
   Account,
@@ -27,6 +28,7 @@ import {
   getClaimableBalanceIdFromResult,
   xdr,
 } from "@stellar/stellar-sdk";
+import { describeAsset, resolveAsset } from "./assets.js";
 
 export const TESTNET_HORIZON = "https://horizon-testnet.stellar.org";
 export const FRIENDBOT = "https://friendbot.stellar.org";
@@ -47,7 +49,7 @@ export async function fetchRetry(url, options, attempts = 5) {
   throw lastErr;
 }
 
-async function horizonGet(path, horizonUrl = TESTNET_HORIZON) {
+export async function horizonGet(path, horizonUrl = TESTNET_HORIZON) {
   const res = await fetchRetry(`${horizonUrl}${path}`);
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`Horizon HTTP ${res.status} on ${path}`);
@@ -110,18 +112,26 @@ export async function createFundedAccount() {
   return { publicKey: kp.publicKey(), secret: kp.secret() };
 }
 
-async function submit(sourceKp, operation, horizonUrl = TESTNET_HORIZON) {
-  const acct = await horizonGet(`/accounts/${sourceKp.publicKey()}`, horizonUrl);
-  if (!acct) throw new Error(`Account ${sourceKp.publicKey()} not found on testnet (fund it first)`);
-  const account = new Account(sourceKp.publicKey(), acct.sequence);
-  const tx = new TransactionBuilder(account, {
-    fee: BASE_FEE,
+/**
+ * Build, sign and submit a transaction.
+ * `operation` may be one operation or an array. `extraSigners` are
+ * additional Keypairs (multisig escrow releases need 2-of-3 signatures;
+ * the source account itself may have master weight 0, in which case
+ * sourceKp only identifies the account and must NOT be passed as signer —
+ * use submitTx with signers explicitly).
+ */
+export async function submitTx({ source, operations, signers, horizonUrl = TESTNET_HORIZON }) {
+  const sourcePub = typeof source === "string" ? source : source.publicKey();
+  const acct = await horizonGet(`/accounts/${sourcePub}`, horizonUrl);
+  if (!acct) throw new Error(`Account ${sourcePub} not found on testnet (fund it first)`);
+  const account = new Account(sourcePub, acct.sequence);
+  const builder = new TransactionBuilder(account, {
+    fee: String(Number(BASE_FEE) * Math.max(1, [].concat(operations).length)),
     networkPassphrase: Networks.TESTNET,
-  })
-    .addOperation(operation)
-    .setTimeout(120)
-    .build();
-  tx.sign(sourceKp);
+  });
+  for (const op of [].concat(operations)) builder.addOperation(op);
+  const tx = builder.setTimeout(120).build();
+  for (const kp of signers) tx.sign(kp);
   // Submit via plain fetch: the SDK's bundled HTTP client can hang behind
   // some proxies; Horizon's POST /transactions is a simple form post.
   const res = await fetchRetry(`${horizonUrl}/transactions`, {
@@ -141,14 +151,21 @@ async function submit(sourceKp, operation, horizonUrl = TESTNET_HORIZON) {
   return data; // { hash, result_xdr, ... }
 }
 
+async function submit(sourceKp, operation, horizonUrl = TESTNET_HORIZON) {
+  return submitTx({ source: sourceKp, operations: operation, signers: [sourceKp], horizonUrl });
+}
+
 /**
- * Create an escrow: client locks `amount` XLM for `freelancer`.
- * Returns { balanceId, txHash, releaseAt, reclaimAt }.
+ * Create a time-lock escrow: client locks `amount` of `asset`
+ * (default XLM; pass {code, issuer} for USDC-style assets — the
+ * freelancer needs a trustline to that asset before claiming).
+ * Returns { balanceId, txHash, releaseAt, reclaimAt, asset }.
  */
 export async function createEscrow({
   clientSecret,
   freelancer,
   amount,
+  asset: assetSpec,
   releaseAt,
   reclaimAt,
   horizonUrl,
@@ -156,6 +173,7 @@ export async function createEscrow({
   const clientKp = Keypair.fromSecret(clientSecret);
   validateAmount(amount);
   validateTiming(releaseAt, reclaimAt);
+  const asset = resolveAsset(assetSpec);
   const claimants = buildClaimants({
     freelancer,
     client: clientKp.publicKey(),
@@ -165,7 +183,7 @@ export async function createEscrow({
   const result = await submit(
     clientKp,
     Operation.createClaimableBalance({
-      asset: Asset.native(),
+      asset,
       amount: String(amount),
       claimants,
     }),
@@ -174,7 +192,35 @@ export async function createEscrow({
   const balanceId = getClaimableBalanceIdFromResult(
     xdr.TransactionResult.fromXDR(result.result_xdr, "base64"), 0,
   );
-  return { balanceId, txHash: result.hash, releaseAt, reclaimAt };
+  return { balanceId, txHash: result.hash, releaseAt, reclaimAt, asset: describeAsset(asset) };
+}
+
+/** Add a trustline so an account can hold/claim a non-native asset. */
+export async function addTrustline({ secret, asset: assetSpec, horizonUrl }) {
+  const kp = Keypair.fromSecret(secret);
+  const asset = resolveAsset(assetSpec);
+  if (asset.isNative()) return { txHash: null, note: "XLM needs no trustline" };
+  const result = await submit(kp, Operation.changeTrust({ asset }), horizonUrl);
+  return { txHash: result.hash, asset: describeAsset(asset) };
+}
+
+/**
+ * Demo USD faucet: the issuer account sends freshly issued test "USDC"
+ * to `destination` (which must already trust the asset). On mainnet this
+ * step is replaced by buying real Circle USDC; the escrow flow after it
+ * is identical.
+ */
+export async function issueDemoUsd({ issuerSecret, destination, amount, horizonUrl }) {
+  const issuerKp = Keypair.fromSecret(issuerSecret);
+  validateAmount(amount);
+  Keypair.fromPublicKey(destination);
+  const asset = new Asset("USDC", issuerKp.publicKey());
+  const result = await submit(
+    issuerKp,
+    Operation.payment({ destination, asset, amount: String(amount) }),
+    horizonUrl,
+  );
+  return { txHash: result.hash, asset: describeAsset(asset) };
 }
 
 /** Claim (freelancer, inside window) or reclaim (client, after window). */
@@ -224,4 +270,15 @@ export async function getBalance(publicKey, horizonUrl) {
   if (!acct) return null;
   const native = acct.balances.find((b) => b.asset_type === "native");
   return native ? native.balance : "0";
+}
+
+/** All balances of an account: [{code, issuer, balance}], or null. */
+export async function getBalances(publicKey, horizonUrl) {
+  const acct = await horizonGet(`/accounts/${publicKey}`, horizonUrl);
+  if (!acct) return null;
+  return acct.balances.map((b) => ({
+    code: b.asset_type === "native" ? "XLM" : b.asset_code,
+    issuer: b.asset_type === "native" ? null : b.asset_issuer,
+    balance: b.balance,
+  }));
 }

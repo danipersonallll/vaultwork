@@ -1,7 +1,7 @@
 {
   "name": "tahandulu",
-  "version": "1.0.0",
-  "description": "Milestone escrow for freelancers on Stellar claimable balances",
+  "version": "2.0.0",
+  "description": "Milestone escrow for freelancers on Stellar: 2-of-3 multisig approval mode + claimable-balance time-lock mode, XLM/USDC",
   "main": "index.js",
   "directories": {
     "test": "test"
@@ -9,11 +9,12 @@
   "scripts": {
     "test": "node --test",
     "start": "node src/server.js",
-    "smoke": "node scripts/smoke.js"
+    "smoke": "node scripts/smoke.js",
+    "smoke:v2": "node scripts/smoke-v2.js"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "type": "module",
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",

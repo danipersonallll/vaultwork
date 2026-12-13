@@ -37,3 +37,43 @@ difference is network fees).
   (balance `00000000836f8dbbbc0eecf798841500b7fc43a93f53c71ebde2ad1d86931d7035abcfeb`)
 - Claim via `POST /api/escrows/:id/claim`:
   `8fab879b32ef868810a0420468ec2943e6da3ea6aea14d2ab714d877b9ddf047`
+
+## v2 — approval mode (2-of-3 multisig) + USDC + milestones
+
+Run: `node scripts/smoke-v2.js` on 2026-12-13. All real testnet txs,
+verifiable at `https://stellar.expert/explorer/testnet/tx/<hash>`.
+
+- Client: `GCOFTAE2F63E3FV2TTV4MG4BEOB4UDIZ57OIQSUZJ2UMEUVKF5UIZ2QF`
+- Freelancer: `GBY4QWCJTJPIBUQRYRBAYE3CKHG3P3D5TAI7YMKPS2UCV3TJUSA3VI63`
+- Arbiter: `GDVKZUI5PK2EUE5OKR5YR744X6X5QQ4LVRJ2B6XLYE7NMUBTZ74KJI3W`
+- Demo USD issuer: `GDYLZ52DISVVAXAIRJSBAURLRAEQOD33R5SQJCXAXQ752AXQAW5M56A2`
+  (test asset code `USDC`, issued at runtime — see README for why)
+
+### Approval escrow, 100 XLM, milestones 50/30/20
+
+- Escrow account: `GBNVLROMGCWA5XOCGM6PC4F2NSLTU66L3XCE5VYS2PWKZB5KMWYXZRWY`
+  (master weight 0, signers client/freelancer/arbiter weight 1, thresholds 2)
+- Create: `92e7a89485ddd8549ecd48f0760a9856054a46b97706f8344f375cfdf18e3e68`
+- Setup (signers + thresholds + master 0): `ed7d9cb3962454a30eea7ab73b435dc9b09fb546dcc2cc7039d8bf2b2cd3a30a`
+- Single-signer release attempt: rejected by ledger (`tx_bad_auth`) ✔
+- Milestone 1, 50 XLM early release (client+freelancer): `308cf90e490ff2183e06be6af8a3439fb18fad8f263f2133b6dd2aa108aac7b7`
+- Milestone 2, 30 XLM release (client+freelancer): `f241a747434ae5ba726bb0c0edcac69e3ace3cf14f5214d8129ea33ef1d44707`
+- Milestone 3, 20 XLM refund (client+arbiter): `5566186ef8fafe7ce8d1ff63874b25a5e84be3c1b6d8af9db626e4dafab62714`
+
+### Approval escrow, 250 USDC, dispute release
+
+- Issue 1,000 test USDC to client: `93cc6405b613f545c24f56c1ee8c66111813e731e73ee2a74c0fb31ebfd9a052`
+- Escrow account: `GALJV5PUORNFLVKUEZBAW3UJHBC3CNIOKTGAEF4YL6WWTDPKUNPX2CEP`
+- Create: `7e6303cbf3426b2cba70e0e50f46e8fdfbb11613bd575c8bd10d86a6fdda2c2c`
+- Setup (trustline + signers + thresholds): `e045f8587c9b3dff7f656f0bef39a647303d213bcc46c4a5d234db7516feac53`
+- Fund 250 USDC: `d2fcade7cbc6cb185c382da111bf18b1c56fb7ea682a426b605272dbe682392d`
+- Dispute release 250 USDC (freelancer+arbiter): `17f196e829725cdef5b84924501c7c80938f8804c84a4a42fe7f1b8363563c6a`
+
+### Time-lock escrow, 75 USDC
+
+- Balance ID: `0000000020d7696be7e4b33e0e4899d55c904a61f1660e9fb09f585c614e7efd44023071`
+- Create: `f43e78e77cbbf3afaaff83f5ef20ebe60d5dddd6aa2f26c581889f00b3f0436f`
+- Freelancer claim after unlock: `2a695127632d048bcc75400c52e4fca3ac0a24d87db8779d26d4aaac535730be`
+
+Final balances check out: client 675 USDC (1,000 − 250 − 75),
+freelancer 325 USDC (250 + 75) and +80 XLM of milestones.

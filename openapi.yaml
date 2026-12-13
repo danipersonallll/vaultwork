@@ -1,0 +1,155 @@
+openapi: 3.0.3
+info:
+  title: TahanDulu Escrow API
+  version: 2.0.0
+  description: |
+    Milestone escrow for freelancers on Stellar (testnet demo).
+    Two modes: time-lock (claimable balance) and approval (2-of-3 multisig).
+    Assets: XLM or a USD asset ({code, issuer}). Secrets are accepted
+    per-request for the testnet demo and never stored. Never send
+    mainnet secrets to any API.
+servers:
+  - url: http://localhost:3000
+paths:
+  /api/health:
+    get:
+      summary: Health + supported modes
+      responses: { "200": { description: OK } }
+  /api/accounts:
+    post:
+      summary: Create a Friendbot-funded testnet account
+      responses: { "200": { description: "{publicKey, secret}" } }
+  /api/accounts/{publicKey}:
+    get:
+      summary: Account balances
+      parameters:
+        - { name: publicKey, in: path, required: true, schema: { type: string } }
+      responses: { "200": { description: "{publicKey, balanceXLM, balances[]}" } }
+  /api/faucet/usdc:
+    post:
+      summary: Trustline + issue demo test USDC to an account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [secret, publicKey]
+              properties:
+                secret: { type: string }
+                publicKey: { type: string }
+                amount: { type: string, example: "1000" }
+      responses: { "200": { description: "{asset, trustlineTx, issueTx}" } }
+  /api/escrows:
+    post:
+      summary: Create a time-lock escrow (claimable balance)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clientSecret, freelancer, amount]
+              properties:
+                clientSecret: { type: string }
+                freelancer: { type: string }
+                amount: { type: string, example: "100" }
+                asset: { $ref: "#/components/schemas/Asset" }
+                releaseInSeconds: { type: integer, example: 86400 }
+                graceSeconds: { type: integer, example: 604800 }
+      responses: { "200": { description: "{mode, balanceId, txHash, releaseAt, reclaimAt, phase}" } }
+    get:
+      summary: List open time-lock escrows for a claimant
+      parameters:
+        - { name: account, in: query, required: true, schema: { type: string } }
+      responses: { "200": { description: "{escrows[]}" } }
+  /api/escrows/{balanceId}:
+    get:
+      summary: Time-lock escrow status (settled once claimed)
+      parameters:
+        - { name: balanceId, in: path, required: true, schema: { type: string } }
+      responses: { "200": { description: "{escrow, status}" } }
+  /api/escrows/{balanceId}/claim:
+    post:
+      summary: Freelancer claims inside the window
+      parameters:
+        - { name: balanceId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [secret]
+              properties: { secret: { type: string } }
+      responses: { "200": { description: "{txHash, claimedBy}" } }
+  /api/escrows/{balanceId}/reclaim:
+    post:
+      summary: Client reclaims after the window closes
+      parameters:
+        - { name: balanceId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [secret]
+              properties: { secret: { type: string } }
+      responses: { "200": { description: "{txHash, claimedBy}" } }
+  /api/escrows/multisig:
+    post:
+      summary: Create an approval escrow (2-of-3 multisig account)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clientSecret, freelancer, arbiter, amount]
+              properties:
+                clientSecret: { type: string }
+                freelancer: { type: string }
+                arbiter: { type: string }
+                amount: { type: string, example: "250" }
+                asset: { $ref: "#/components/schemas/Asset" }
+      responses: { "200": { description: "{mode, escrowAccount, createTx, setupTx, fundTx, parties, rule}" } }
+  /api/escrows/multisig/{account}:
+    get:
+      summary: Approval escrow status (balances, signers, thresholds)
+      parameters:
+        - { name: account, in: path, required: true, schema: { type: string } }
+      responses: { "200": { description: "{escrow, status}" } }
+  /api/escrows/multisig/{account}/release:
+    post:
+      summary: Release or refund (partial amount = milestone; needs 2 of 3 signatures)
+      parameters:
+        - { name: account, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [signerSecrets, destination, amount]
+              properties:
+                signerSecrets:
+                  type: array
+                  items: { type: string }
+                  description: Two of {client, freelancer, arbiter} secrets
+                destination: { type: string }
+                amount: { type: string, example: "125" }
+                asset: { $ref: "#/components/schemas/Asset" }
+      responses: { "200": { description: "{txHash, signedBy, destination, amount, asset}" } }
+components:
+  schemas:
+    Asset:
+      description: '"XLM" (default) or {code, issuer} for a USD-style asset'
+      oneOf:
+        - type: string
+          example: XLM
+        - type: object
+          required: [code, issuer]
+          properties:
+            code: { type: string, example: USDC }
+            issuer: { type: string, example: G... }
