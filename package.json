@@ -1,8 +1,8 @@
 {
   "name": "vaultwork",
-  "version": "3.0.0",
-  "description": "Milestone escrow for freelancers on Stellar: 2-of-3 multisig approval + claimable-balance time-lock, XLM/USDC, Freighter signing, shareable proof links, reputation receipts",
-  "main": "index.js",
+  "version": "5.0.0",
+  "description": "VaultWork \u2014 milestone escrow for freelancers on Stellar: 2-of-3 multisig approval, time-lock claimable balances, Soroban escrow + streaming contracts, agent-to-human hiring, live FX. Testnet demo.",
+  "main": "src/server.js",
   "directories": {
     "test": "test"
   },

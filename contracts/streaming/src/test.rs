@@ -232,3 +232,31 @@ fn initialize_validation() {
     );
 }
 
+
+#[test]
+fn hardening_token_window_and_huge_total() {
+    let env = Env::default();
+    env.mock_all_auths();
+    env.ledger().set_timestamp(START);
+    let client = Address::generate(&env);
+    let freelancer = Address::generate(&env);
+    let token_id = Address::generate(&env);
+    let stream = env.register(VaultWorkStreaming, ());
+    let c = VaultWorkStreamingClient::new(&env, &stream);
+    // Token must not be a party.
+    assert_eq!(
+        c.try_initialize(&client, &freelancer, &client, &100, &START, &END),
+        Err(Ok(Error::InvalidToken))
+    );
+    // Already-ended window rejected (would vest 100% on funding).
+    assert_eq!(
+        c.try_initialize(&client, &freelancer, &token_id, &100, &0, &START),
+        Err(Ok(Error::InvalidWindow))
+    );
+    // Huge total: vesting math must not overflow-panic.
+    let huge: i128 = i128::MAX / 2;
+    c.initialize(&client, &freelancer, &token_id, &huge, &START, &END);
+    env.ledger().set_timestamp(START + 50);
+    assert_eq!(c.vested_amount(), huge / 2);
+    c.bump_ttl(); // permissionless, must not revert
+}

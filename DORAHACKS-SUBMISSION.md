@@ -57,7 +57,7 @@ chosen per gig:
    initialize / fund / approve_release / refund / dispute_resolve,
    milestone state on-chain, and events — for programmable rules and
    future automated dispute evidence.
-   Contract ID (testnet): `CBTL7SC7WYESYRRKKB3ZFEVYXBYVEZFUEVYTHOAVZJWGKDEIOWEJ4URV`
+   Contract ID (testnet): `CDRMF2K2RLZ4C2OFXC55UPQHLSMVQY2SOC4ZAW43LETKIOL26NQPXBN7`
 4. **Streaming milestones — Soroban linear vesting.** A second
    contract where funds vest per second; the freelancer withdraws
    anytime, the client can cancel but only the unvested remainder
@@ -65,7 +65,7 @@ chosen per gig:
    mid-stream (36) and after (24); a cancelled stream (54.2 refunded,
    5.8 frozen-vested still paid); and a live 1,000 XLM/30-day stream
    ticking in the demo UI.
-   Live stream contract: `CBKRTKHYD5LTYEQ7AXIGMF6NTJYXL4WCJFRKTBGZJP2VS4ZXKTINRHCM`
+   Live stream contract: `CDCSEL6NNADCEO4DU3LUC4NIGMEBK3EZK4E24SYRADNJEQFWN27Z4ZDW`
 
 Around the escrow, VaultWork closes the whole freelancer trust loop:
 
@@ -115,14 +115,14 @@ Every step links to its real testnet transaction.
 - Live demo: https://vaultwork-delta.vercel.app
   (health: https://vaultwork-delta.vercel.app/api/health)
 - Repo: https://github.com/danipersonallll/vaultwork
-- Soroban contract: `CBTL7SC7WYESYRRKKB3ZFEVYXBYVEZFUEVYTHOAVZJWGKDEIOWEJ4URV`
-  https://stellar.expert/explorer/testnet/contract/CBTL7SC7WYESYRRKKB3ZFEVYXBYVEZFUEVYTHOAVZJWGKDEIOWEJ4URV
+- Soroban contract: `CDRMF2K2RLZ4C2OFXC55UPQHLSMVQY2SOC4ZAW43LETKIOL26NQPXBN7`
+  https://stellar.expert/explorer/testnet/contract/CDRMF2K2RLZ4C2OFXC55UPQHLSMVQY2SOC4ZAW43LETKIOL26NQPXBN7
 - Full transaction log: DEMO.md in the repo — multisig milestones
   50/30 released + 20 arbiter-refunded, 250 USDC dispute release,
   wallet-co-signed 60 USDC milestone with proof link + receipt,
   time-lock claims/reclaims, Circle USDC trustline, and the rejected
   single-signer theft attempt.
-- 24 Node unit tests + 7+7 Soroban contract tests + live smoke
+- 32 Node unit tests + 8+8 Soroban contract tests + live smoke
   scripts (`npm run smoke:v2`, `smoke:v3`) that re-run the whole
   lifecycle against testnet, plus the autonomous agent-hire run.
 
@@ -145,13 +145,13 @@ Circle USDC and a vetted arbiter pool. (Streaming milestones shipped.)
 
 ## Demo video
 
-vaultwork-demo.mp4 (94s, 1080p — upload to YouTube unlisted and paste link here; flow shown executed for real on testnet during capture)
+https://youtu.be/I31dGtpfXxg (94s, 1080p, unlisted; flow shown executed for real on testnet during capture)
 
 ## Links for the form
 
 - Live demo: https://vaultwork-delta.vercel.app
 - GitHub: https://github.com/danipersonallll/vaultwork
-- Contract (testnet): CBTL7SC7WYESYRRKKB3ZFEVYXBYVEZFUEVYTHOAVZJWGKDEIOWEJ4URV
+- Contract (testnet): CDRMF2K2RLZ4C2OFXC55UPQHLSMVQY2SOC4ZAW43LETKIOL26NQPXBN7
 
 ## Suggested tracks / categories
 

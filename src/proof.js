@@ -48,7 +48,7 @@ export async function getProof(id, horizonUrl) {
       return {
         mode, id: escrowId, status: "settled", locked: [],
         note: "Claimable balance no longer exists: it was claimed or reclaimed. See the settlement transaction receipt.",
-        explorer: `${EXPLORER}/account/${escrowId}`,
+        explorer: `${EXPLORER}/claimable-balance/${escrowId}`,
       };
     }
     return {
@@ -62,11 +62,17 @@ export async function getProof(id, horizonUrl) {
   }
   const escrow = await getMultisigEscrow(escrowId, horizonUrl);
   if (!escrow) return { mode, id: escrowId, status: "not-found", locked: [] };
-  const locked = escrow.balances.filter((b) => Number(b.balance) > 0);
+  if (!isEscrowShape(escrow)) {
+    return { mode, id: escrowId, status: "not-an-escrow", locked: [],
+      note: "Account exists but is not a VaultWork 2-of-3 escrow (master weight 0, 3 signers, threshold 2).",
+      explorer: `${EXPLORER}/account/${escrowId}` };
+  }
+  const { locked, reserveXlm } = lockedExcludingReserve(escrow.balances);
   return {
     mode, id: escrowId,
     status: locked.length ? "locked" : "settled",
     locked,
+    reserveXlm,
     signers: escrow.signers,
     thresholds: escrow.thresholds,
     rule: "2-of-3 multisig: client+freelancer release, either party+arbiter settles a dispute. Nobody moves funds alone.",
@@ -118,4 +124,42 @@ export async function getReceipt(txHash, horizonUrl) {
   const found = await getTransaction(txHash, horizonUrl);
   if (!found) return null;
   return buildReceipt(found);
+}
+
+/**
+ * Is this account really a VaultWork approval escrow? Master key
+ * weight 0, at least 3 weighted signers, medium threshold 2. Pure.
+ */
+export function isEscrowShape(escrow) {
+  if (!escrow?.thresholds || !Array.isArray(escrow.signers)) return false;
+  const master = escrow.signers.find((s) => s.key === escrow.escrowAccount);
+  const weighted = escrow.signers.filter((s) => s.weight > 0);
+  return escrow.thresholds.med_threshold === 2 && weighted.length >= 3
+    && (!master || master.weight === 0);
+}
+
+/**
+ * Locked funds excluding the account reserve. The escrow account
+ * always holds ~3-3.5 XLM of reserve/fees that is NOT escrowed money:
+ * counting it made settled escrows report "locked" forever. Rules:
+ * non-native balances are locked in full; native XLM counts only
+ * above the 3 XLM reserve when it is the escrow asset, and not at
+ * all when a non-native asset is present (then XLM is pure reserve).
+ * Pure, unit-tested.
+ */
+export function lockedExcludingReserve(balances) {
+  const RESERVE = 3;
+  const nonNative = balances.filter((b) => b.code !== "XLM" && Number(b.balance) > 0);
+  // A zero non-native balance still proves this was a USD escrow whose
+  // XLM (3.5 reserve) is not escrowed money.
+  const hasNonNativeEntry = balances.some((b) => b.code !== "XLM");
+  const native = balances.find((b) => b.code === "XLM");
+  const nativeBal = Number(native?.balance ?? 0);
+  const locked = nonNative.map((b) => ({ amount: b.balance, asset: b.code, issuer: b.issuer }));
+  let reserveXlm = nativeBal;
+  if (!hasNonNativeEntry && nativeBal > RESERVE) {
+    locked.push({ amount: (nativeBal - RESERVE).toFixed(7), asset: "XLM", issuer: null });
+    reserveXlm = RESERVE;
+  }
+  return { locked, reserveXlm: Number(reserveXlm.toFixed(7)) };
 }

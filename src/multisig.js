@@ -25,7 +25,7 @@
 
 import { Keypair, Networks, Operation } from "@stellar/stellar-sdk";
 import { describeAsset, resolveAsset } from "./assets.js";
-import { buildTxXdr, horizonGet, submitTx, validateAmount } from "./escrow.js";
+import { buildTxXdr, getBalances, horizonGet, publicKey, secretKeypair, submitTx, validateAmount } from "./escrow.js";
 
 /** Validate the three parties. Pure, unit-tested. */
 export function validateParties({ client, freelancer, arbiter }) {
@@ -54,8 +54,8 @@ export function escrowReserveXlm(asset) {
  * Create + fund + lock down a multisig escrow account.
  * Client pays: escrow amount (if XLM) + reserve. For a USD asset the
  * client first needs the asset; it is transferred in after setup.
- * Returns { escrowAccount, escrowSecret (demo only — master weight is 0,
- * the secret is useless for moving funds), createTx, setupTx, fundTx }.
+ * Returns { escrowAccount, createTx, setupTx, fundTx }. On partial
+ * failure the error carries escrowAccount + stage for recovery.
  */
 export async function createMultisigEscrow({
   clientSecret,
@@ -65,17 +65,40 @@ export async function createMultisigEscrow({
   asset: assetSpec,
   horizonUrl,
 }) {
-  const clientKp = Keypair.fromSecret(clientSecret);
-  validateAmount(amount);
+  const clientKp = secretKeypair(clientSecret, "clientSecret");
+  amount = validateAmount(amount);
   validateParties({ client: clientKp.publicKey(), freelancer, arbiter });
   const asset = resolveAsset(assetSpec);
+  // Preflight BEFORE creating anything: a failed setup/fund step would
+  // otherwise strand the reserve in an account nobody can recover.
+  const reserveNum = Number(escrowReserveXlm(asset));
+  const clientBalances = await getBalances(clientKp.publicKey(), horizonUrl);
+  if (!clientBalances) throw new Error("Client account not found on testnet (fund it first)");
+  const xlmBal = Number(clientBalances.find((b) => b.code === "XLM")?.balance ?? 0);
+  const xlmNeeded = reserveNum + 0.01 + (asset.isNative() ? Number(amount) : 0);
+  if (xlmBal < xlmNeeded) {
+    throw new Error(`Client XLM balance ${xlmBal} too low: need ~${xlmNeeded} (escrow + reserve + fees)`);
+  }
+  if (!asset.isNative()) {
+    const issuerAcct = await horizonGet(`/accounts/${asset.getIssuer()}`, horizonUrl);
+    if (!issuerAcct) throw new Error(`Asset issuer ${asset.getIssuer()} not found on testnet`);
+    const held = clientBalances.find(
+      (b) => b.code === asset.getCode() && b.issuer === asset.getIssuer());
+    if (!held) throw new Error(`Client has no trustline for ${asset.getCode()} — add one first (POST /api/faucet/usdc)`);
+    if (Number(held.balance) < Number(amount)) {
+      throw new Error(`Client ${asset.getCode()} balance ${held.balance} below escrow amount ${amount}`);
+    }
+  }
   const escrowKp = Keypair.random();
   const reserve = escrowReserveXlm(asset);
   const startingBalance = asset.isNative()
     ? String(Number(amount) + Number(reserve))
     : reserve;
 
-  // 1. Client creates the escrow account.
+  // 1. Client creates the escrow account. Any failure after this point
+  // reports the escrow account so funds are never silently stranded.
+  let stage = "create";
+  try {
   const create = await submitTx({
     source: clientKp,
     operations: Operation.createAccount({
@@ -108,6 +131,7 @@ export async function createMultisigEscrow({
       highThreshold: 2,
     }),
   );
+  stage = "setup";
   const setup = await submitTx({
     source: escrowKp,
     operations: setupOps,
@@ -118,6 +142,7 @@ export async function createMultisigEscrow({
   // 3. For USD assets, client transfers the escrow amount in.
   let fundTx = null;
   if (!asset.isNative()) {
+    stage = "fund";
     const fund = await submitTx({
       source: clientKp,
       operations: Operation.payment({
@@ -141,6 +166,12 @@ export async function createMultisigEscrow({
     parties: { client: clientKp.publicKey(), freelancer, arbiter },
     rule: "2-of-3: client+freelancer release, either party+arbiter settles a dispute",
   };
+  } catch (e) {
+    e.escrowAccount = escrowKp.publicKey();
+    e.stage = stage;
+    e.message += ` (escrow account ${escrowKp.publicKey()} may hold funds; failed at stage: ${stage})`;
+    throw e;
+  }
 }
 
 /**
@@ -156,13 +187,16 @@ export async function releaseMultisig({
   asset: assetSpec,
   horizonUrl,
 }) {
-  validateAmount(amount);
-  Keypair.fromPublicKey(escrowAccount);
-  Keypair.fromPublicKey(destination);
+  amount = validateAmount(amount);
+  escrowAccount = publicKey(escrowAccount, "escrowAccount");
+  destination = publicKey(destination, "destination");
   if (!Array.isArray(signerSecrets) || signerSecrets.length === 0) {
     throw new Error("signerSecrets must be a non-empty array (2 needed)");
   }
-  const signers = signerSecrets.map((s) => Keypair.fromSecret(s));
+  const signers = signerSecrets.map((s, i) => secretKeypair(s, `signerSecrets[${i}]`));
+  if (new Set(signers.map((k) => k.publicKey())).size !== signers.length) {
+    throw new Error("signerSecrets contains duplicates — 2 different signers are needed");
+  }
   const asset = resolveAsset(assetSpec);
   const result = await submitTx({
     source: escrowAccount,
@@ -182,8 +216,8 @@ export async function releaseMultisig({
 
 /** Live status of a multisig escrow: balances, signers, thresholds. */
 export async function getMultisigEscrow(escrowAccount, horizonUrl) {
-  Keypair.fromPublicKey(escrowAccount);
-  const acct = await horizonGet(`/accounts/${escrowAccount}`, horizonUrl);
+  escrowAccount = publicKey(escrowAccount, "escrowAccount");
+  const acct = await horizonGet(`/accounts/${encodeURIComponent(escrowAccount)}`, horizonUrl);
   if (!acct) return null;
   return {
     escrowAccount,
@@ -210,11 +244,11 @@ export async function buildReleaseTxXdr({
   asset: assetSpec,
   horizonUrl,
 }) {
-  validateAmount(amount);
-  Keypair.fromPublicKey(escrowAccount);
-  Keypair.fromPublicKey(destination);
+  amount = validateAmount(amount);
+  escrowAccount = publicKey(escrowAccount, "escrowAccount");
+  destination = publicKey(destination, "destination");
   const asset = resolveAsset(assetSpec);
-  const acct = await horizonGet(`/accounts/${escrowAccount}`, horizonUrl);
+  const acct = await horizonGet(`/accounts/${encodeURIComponent(escrowAccount)}`, horizonUrl);
   if (!acct) throw new Error(`Escrow account ${escrowAccount} not found on testnet`);
   return {
     xdr: buildTxXdr({

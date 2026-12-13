@@ -8,14 +8,18 @@ info:
     Soroban contract escrow, and streaming milestones (linear vesting).
     Assets: XLM or a USD asset ({code, issuer}). Secrets are accepted
     per-request for the testnet demo and never stored. Never send
-    mainnet secrets to any API.
+    mainnet secrets to any API. All errors are JSON {error} with a
+    4xx status; unknown /api routes return 404 JSON.
 servers:
+  - url: https://vaultwork-delta.vercel.app
+    description: Live demo (Stellar testnet)
   - url: http://localhost:3000
+    description: Local dev
 paths:
   /api/health:
     get:
       summary: Health + supported modes
-      responses: { "200": { description: OK } }
+      responses: { "200": { description: "{ok, service, version, network, modes[], usdcIssuer, contract, streamContract}", "400": { description: "JSON {error}" } } }
   /api/contract:
     get:
       summary: Live state of the deployed Soroban escrow contract (testnet)
@@ -24,6 +28,18 @@ paths:
     get:
       summary: Live vesting state of the deployed streaming escrow contract (testnet)
       responses: { "200": { description: "Stream state with vested/withdrawable/unvested amounts and rate per second" } }
+  /api/contract/{id}:
+    get:
+      summary: State of any VaultWork escrow contract instance by ID
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses: { "200": { description: Contract state with milestones }, "400": { description: "JSON {error} — invalid id or not a VaultWork escrow" } }
+  /api/stream/{id}:
+    get:
+      summary: State of any VaultWork streaming contract instance by ID
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses: { "200": { description: Stream state with vested/withdrawable amounts }, "400": { description: "JSON {error} — invalid id or not a VaultWork stream" } }
   /api/fx:
     get:
       summary: Live XLM to USDC quote via Horizon mainnet path finding (read-only) plus IDR estimate
@@ -58,7 +74,7 @@ paths:
                 secret: { type: string }
                 publicKey: { type: string }
                 amount: { type: string, example: "1000" }
-      responses: { "200": { description: "{asset, trustlineTx, issueTx}" } }
+      responses: { "200": { description: "{asset, issuer, amount, trustlineTx (null if trustline existed), paymentTx}" } }
   /api/escrows:
     post:
       summary: Create a time-lock escrow (claimable balance)
@@ -74,8 +90,10 @@ paths:
                 freelancer: { type: string }
                 amount: { type: string, example: "100" }
                 asset: { $ref: "#/components/schemas/Asset" }
-                releaseInSeconds: { type: integer, example: 86400 }
-                graceSeconds: { type: integer, example: 604800 }
+                releaseInSeconds: { type: number, default: 60, example: 86400 }
+                graceSeconds: { type: number, default: 3600, example: 604800 }
+                releaseAt: { type: integer, description: "Unix seconds; alternative to releaseInSeconds" }
+                reclaimAt: { type: integer, description: "Unix seconds; alternative to graceSeconds" }
       responses: { "200": { description: "{mode, balanceId, txHash, releaseAt, reclaimAt, phase}" } }
     get:
       summary: List open time-lock escrows for a claimant
@@ -175,7 +193,7 @@ paths:
       summary: Reputation receipt for a settlement transaction (digest verifiable from Horizon)
       parameters:
         - { name: txHash, in: path, required: true, schema: { type: string } }
-      responses: { "200": { description: "{receipt:{txHash, ledger, memo, payments[], digest, explorer}}" } }
+      responses: { "200": { description: "{receipt:{txHash, ledger, memo, payments[], digest, explorer}}" }, "400": { description: "JSON {error} — malformed hash" }, "404": { description: "JSON {error} — transaction not found" } }
   /api/tx/claim/build:
     post:
       summary: Build unsigned claim/reclaim XDR for wallet (Freighter) signing

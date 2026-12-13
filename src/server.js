@@ -9,9 +9,11 @@
 // testnet; secrets are never stored or logged. Never send mainnet
 // secrets anywhere.
 //
-// Two escrow modes:
+// Four escrow modes:
 //   time-lock  POST /api/escrows                 (claimable balance)
 //   approval   POST /api/escrows/multisig        (2-of-3 multisig)
+//   soroban    GET  /api/contract                (deployed contract)
+//   streaming  GET  /api/stream                  (vesting per second)
 // Assets: XLM or USDC (issuer from USDC_ISSUER env, default Circle
 // testnet USDC; "demo" = runtime-issued test asset, see src/assets.js).
 // Shareable proof links: /?escrow=<id> backed by GET /api/proof/:id.
@@ -29,12 +31,14 @@ import {
   createEscrow,
   createFundedAccount,
   escrowPhase,
-  getBalance,
   getBalances,
   getEscrow,
   issueDemoUsd,
   listEscrows,
+  publicKey,
+  secretKeypair,
   submitSignedXdr,
+  validateAmount,
 } from "./escrow.js";
 import {
   buildReleaseTxXdr,
@@ -49,7 +53,40 @@ import { getFxQuote } from "./fx.js";
 import { LAST_AGENT_RUN } from "./agentRun.js";
 
 const app = express();
-app.use(express.json());
+app.disable("x-powered-by");
+app.set("case sensitive routing", true);
+// Security headers + CORS (public testnet demo API; agents may call it
+// cross-origin from a browser — secrets are always caller-supplied).
+app.use((req, res, next) => {
+  res.set({
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy":
+      "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "content-type",
+  });
+  if (req.method === "OPTIONS") return res.status(204).end();
+  next();
+});
+app.use(express.json({ limit: "64kb", strict: false }));
+// Normalize body: handlers may always assume an object.
+app.use((req, res, next) => {
+  if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) req.body = {};
+  next();
+});
+// Tiny per-IP rate limit for account creation / faucet (Friendbot drain).
+const hits = new Map();
+function rateLimit(req, res, next) {
+  const key = req.ip ?? "unknown";
+  const now = Date.now();
+  const list = (hits.get(key) ?? []).filter((t) => now - t < 60_000);
+  if (list.length >= 60) return res.status(429).json({ error: "Rate limit: max 60 account/faucet calls per minute" });
+  list.push(now); hits.set(key, list);
+  next();
+}
 app.use(express.static(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public")));
 
 const wrap = (fn) => async (req, res) => {
@@ -57,19 +94,27 @@ const wrap = (fn) => async (req, res) => {
     res.json(await fn(req));
   } catch (e) {
     const horizon = e?.response?.data?.extras?.result_codes;
-    res.status(400).json({
+    const body = {
       error: horizon ? `Stellar rejected the transaction: ${JSON.stringify(horizon)}` : e.message,
-    });
+    };
+    if (e?.escrowAccount) { body.escrowAccount = e.escrowAccount; body.stage = e.stage; }
+    res.status(e?.status ?? 400).json(body);
   }
 };
+const notFound = (msg) => Object.assign(new Error(msg), { status: 404 });
 
 const usdc = resolveUsdcConfig();
 
 // Demo USD issuer, created lazily in memory (only in USDC_ISSUER=demo).
-let demoIssuer = null;
-async function getDemoIssuer() {
-  if (!demoIssuer) demoIssuer = await createFundedAccount();
-  return demoIssuer;
+// The PROMISE is memoized: parallel first hits must share one issuer,
+// or config/faucet/escrow disagree about which asset is "USDC".
+let demoIssuerPromise = null;
+function getDemoIssuer() {
+  demoIssuerPromise ??= createFundedAccount().catch((e) => {
+    demoIssuerPromise = null; // allow retry after a transient failure
+    throw e;
+  });
+  return demoIssuerPromise;
 }
 async function usdcAsset() {
   if (usdc.mode === "demo") {
@@ -102,25 +147,40 @@ app.get("/api/stream/:id", wrap(async (req) => getStreamState(req.params.id)));
 
 // Live FX quote: XLM -> USDC via Horizon mainnet path finding
 // (read-only, labeled) + IDR estimate. ?amount=100
-app.get("/api/fx", wrap(async (req) => getFxQuote(req.query.amount ?? "100")));
+app.get("/api/fx", wrap(async (req) => {
+  // ?amount[]=5 / ?amount[a]=5 must not silently quote the default.
+  if (req.query.amount === undefined && /[?&]amount(\[|=)/.test(req.originalUrl)) {
+    throw new Error("amount must be a single XLM number between 1 and 1,000,000");
+  }
+  return getFxQuote(req.query.amount ?? "100");
+}));
 
 // Last recorded autonomous agent-hire run (scripts/agent-hire.mjs).
 app.get("/api/agent/last", wrap(async () => LAST_AGENT_RUN));
 
 // Create + Friendbot-fund a throwaway testnet account (demo onboarding).
-app.post("/api/accounts", wrap(async () => createFundedAccount()));
+app.post("/api/accounts", rateLimit, wrap(async () => createFundedAccount()));
 
-app.get("/api/accounts/:publicKey", wrap(async (req) => ({
-  publicKey: req.params.publicKey,
-  balanceXLM: await getBalance(req.params.publicKey),
-  balances: await getBalances(req.params.publicKey),
-})));
+app.get("/api/accounts/:publicKey", wrap(async (req) => {
+  const pk = publicKey(req.params.publicKey);
+  const balances = await getBalances(pk);
+  return {
+    publicKey: pk,
+    balanceXLM: balances?.find((b) => b.code === "XLM")?.balance ?? null,
+    balances,
+  };
+}));
 
 // USDC onboarding. Demo mode: trustline + issue test dollars.
 // Circle/custom mode: trustline only; fund at the Circle faucet
 // (web captcha, no API — we cannot mint Circle's asset).
 // Body: { secret, publicKey, amount? }
-app.post("/api/faucet/usdc", wrap(async (req) => {
+app.post("/api/faucet/usdc", rateLimit, wrap(async (req) => {
+  // Validate everything BEFORE submitting the trustline transaction.
+  const kp = secretKeypair(req.body.secret);
+  const pk = publicKey(req.body.publicKey);
+  if (pk !== kp.publicKey()) throw new Error("publicKey does not match secret");
+  if (req.body.amount !== undefined) validateAmount(req.body.amount);
   const asset = await usdcAsset();
   const trust = await addTrustline({ secret: req.body.secret, asset });
   if (usdc.mode !== "demo") {
@@ -143,7 +203,7 @@ app.post("/api/faucet/usdc", wrap(async (req) => {
 app.get("/api/proof/:id", wrap(async (req) => getProof(req.params.id)));
 app.get("/api/receipt/:txHash", wrap(async (req) => {
   const receipt = await getReceipt(req.params.txHash);
-  if (!receipt) throw new Error("Transaction not found on testnet");
+  if (!receipt) throw notFound("Transaction not found on testnet");
   return { receipt };
 }));
 
@@ -174,10 +234,15 @@ app.post("/api/tx/submit", wrap(async (req) => {
 
 // --- Time-lock mode -----------------------------------------------------
 app.post("/api/escrows", wrap(async (req) => {
-  const { clientSecret, freelancer, amount, asset } = req.body ?? {};
+  const { clientSecret, freelancer, amount, asset } = req.body;
   const now = Math.floor(Date.now() / 1000);
-  const releaseAt = req.body.releaseAt ?? now + Number(req.body.releaseInSeconds ?? 60);
-  const reclaimAt = req.body.reclaimAt ?? releaseAt + Number(req.body.graceSeconds ?? 3600);
+  const secs = (v, dflt, name) => {
+    if (v === undefined) return dflt;
+    if (typeof v !== "number" || !Number.isFinite(v)) throw new Error(`${name} must be a number of seconds`);
+    return v;
+  };
+  const releaseAt = req.body.releaseAt ?? now + secs(req.body.releaseInSeconds, 60, "releaseInSeconds");
+  const reclaimAt = req.body.reclaimAt ?? releaseAt + secs(req.body.graceSeconds, 3600, "graceSeconds");
   const escrow = await createEscrow({ clientSecret, freelancer, amount, asset, releaseAt, reclaimAt });
   return { mode: "time-lock", ...escrow, phase: escrowPhase(escrow), sharePath: proofLinkPath(escrow.balanceId) };
 }));
@@ -200,7 +265,7 @@ app.post("/api/escrows/:balanceId/reclaim", wrap(async (req) =>
 
 // --- Approval mode (2-of-3 multisig) ------------------------------------
 app.post("/api/escrows/multisig", wrap(async (req) => {
-  const { clientSecret, freelancer, arbiter, amount, asset } = req.body ?? {};
+  const { clientSecret, freelancer, arbiter, amount, asset } = req.body;
   const escrow = await createMultisigEscrow({ clientSecret, freelancer, arbiter, amount, asset });
   return { mode: "approval", ...escrow, sharePath: proofLinkPath(escrow.escrowAccount) };
 }));
@@ -219,6 +284,19 @@ app.post("/api/escrows/multisig/:account/release", wrap(async (req) =>
     asset: req.body.asset,
   })));
 
+// JSON 404 for unknown API routes (agents parse JSON, not HTML).
+app.use("/api", (req, res) => res.status(404).json({ error: `Unknown API route: ${req.method} ${req.path}` }));
+// JSON error handler: malformed JSON / oversized bodies must not leak
+// Express HTML error pages (or stack traces in development).
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err.status ?? err.statusCode ?? 400;
+  const msg = err.type === "entity.too.large" ? "Request body too large (max 64kb)"
+    : err instanceof SyntaxError ? "Malformed JSON body"
+    : "Bad request";
+  res.status(status).json({ error: msg });
+});
+
 export default app;
 
 // Listen only when run directly (node src/server.js), so the app can
@@ -228,5 +306,5 @@ const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolv
 if (isMain) {
   const port = process.env.PORT ?? 3000;
   app.listen(port, "0.0.0.0", () =>
-    console.log(`VaultWork v3 on http://0.0.0.0:${port} (Stellar testnet, USDC mode: ${usdc.mode})`));
+    console.log(`VaultWork v5 on http://0.0.0.0:${port} (Stellar testnet, USDC mode: ${usdc.mode})`));
 }

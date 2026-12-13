@@ -16,13 +16,19 @@ export const MAINNET_HORIZON = "https://horizon.stellar.org";
 export const CIRCLE_MAINNET_USDC_ISSUER =
   "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN";
 
-let cache = { at: 0, value: null };
+const cache = new Map(); // amount -> {at, value}
+const inflight = new Map(); // amount -> Promise (dedupe concurrent quotes)
 const CACHE_MS = 60_000;
 
 export function validateQuoteAmount(amount) {
-  const s = String(amount ?? "100").trim();
-  if (!/^\d+(\.\d{1,7})?$/.test(s) || !(Number(s) > 0) || Number(s) > 1_000_000) {
-    throw new Error("amount must be a positive XLM number up to 1,000,000");
+  if (amount === undefined || amount === null) amount = "100";
+  if (typeof amount !== "string" && typeof amount !== "number") {
+    throw new Error("amount must be a single XLM number between 1 and 1,000,000");
+  }
+  const s = String(amount).trim();
+  // Below 1 XLM the path quote is rounding dust, not a rate.
+  if (!/^\d+(\.\d{1,7})?$/.test(s) || !(Number(s) >= 1) || Number(s) > 1_000_000) {
+    throw new Error("amount must be an XLM number between 1 and 1,000,000");
   }
   return s;
 }
@@ -46,16 +52,23 @@ export function buildQuote({ amountXlm, destinationUsdc, usdIdr, idrDate }) {
 export async function getFxQuote(amountXlm = "100") {
   const amount = validateQuoteAmount(amountXlm);
   const now = Date.now();
-  if (cache.value && cache.amount === amount && now - cache.at < CACHE_MS) {
-    return cache.value;
-  }
+  const hit = cache.get(amount);
+  if (hit && now - hit.at < CACHE_MS) return hit.value;
+  if (inflight.has(amount)) return inflight.get(amount);
+  const promise = fetchQuote(amount).finally(() => inflight.delete(amount));
+  inflight.set(amount, promise);
+  return promise;
+}
+
+async function fetchQuote(amount) {
+  const now = Date.now();
   const dest = encodeURIComponent(`USDC:${CIRCLE_MAINNET_USDC_ISSUER}`);
   const pathUrl =
     `${MAINNET_HORIZON}/paths/strict-send?source_asset_type=native` +
     `&source_amount=${amount}&destination_assets=${dest}`;
   const [pathRes, idrRes] = await Promise.all([
     fetchRetry(pathUrl),
-    fetchRetry("https://api.frankfurter.dev/v1/latest?base=USD&symbols=IDR").catch(() => null),
+    fetchRetry("https://api.frankfurter.dev/v1/latest?base=USD&symbols=IDR", {}, 1).catch(() => null),
   ]);
   if (!pathRes.ok) throw new Error(`Horizon path quote HTTP ${pathRes.status}`);
   const paths = await pathRes.json();
@@ -84,6 +97,6 @@ export async function getFxQuote(amountXlm = "100") {
     note: "Escrow itself runs on testnet in this demo; the quote shows the real mainnet rate a freelancer would receive via path payment.",
     quotedAt: new Date().toISOString(),
   };
-  cache = { at: now, amount, value };
+  cache.set(amount, { at: now, value });
   return value;
 }

@@ -244,3 +244,30 @@ fn initialize_validation() {
         Err(Ok(Error::AlreadyInitialized))
     );
 }
+
+#[test]
+fn hardening_token_and_milestone_cap() {
+    let env = Env::default();
+    env.mock_all_auths();
+    let client = Address::generate(&env);
+    let freelancer = Address::generate(&env);
+    let arbiter = Address::generate(&env);
+    let token_id = Address::generate(&env);
+    let escrow = env.register(VaultWorkEscrow, ());
+    let c = VaultWorkEscrowClient::new(&env, &escrow);
+    // Token must not be a party.
+    assert_eq!(
+        c.try_initialize(&client, &freelancer, &arbiter, &client, &100,
+            &Vec::from_slice(&env, &[100])),
+        Err(Ok(Error::InvalidToken))
+    );
+    // Milestone count capped at 50.
+    let many = Vec::from_slice(&env, &[1i128; 51]);
+    assert_eq!(
+        c.try_initialize(&client, &freelancer, &arbiter, &token_id, &51, &many),
+        Err(Ok(Error::InvalidMilestones))
+    );
+    c.initialize(&client, &freelancer, &arbiter, &token_id, &100,
+        &Vec::from_slice(&env, &[100]));
+    c.bump_ttl(); // permissionless, must not revert
+}

@@ -120,13 +120,13 @@ for the extension), signed XDR returns for co-sign + submit.
   `5bdb90237864732eaf23b6c392b205e9bdba4fe0b9cb9a257f081df46a8d22f8`
 - Funding that trustline needs the Circle faucet (web captcha, no API),
   which is why the one-click demo defaults to `USDC_ISSUER=demo` on
-  Render while the code default is Circle. See README.
+  Vercel while the code default is Circle. See README.
 
 ## v4 — Soroban contract escrow (deployed, funded, milestone released)
 
-Contract: `CBTL7SC7WYESYRRKKB3ZFEVYXBYVEZFUEVYTHOAVZJWGKDEIOWEJ4URV`
-https://stellar.expert/explorer/testnet/contract/CBTL7SC7WYESYRRKKB3ZFEVYXBYVEZFUEVYTHOAVZJWGKDEIOWEJ4URV
-Source + 7 unit tests: `contracts/escrow/` · Full log:
+Contract: `CDRMF2K2RLZ4C2OFXC55UPQHLSMVQY2SOC4ZAW43LETKIOL26NQPXBN7`
+https://stellar.expert/explorer/testnet/contract/CDRMF2K2RLZ4C2OFXC55UPQHLSMVQY2SOC4ZAW43LETKIOL26NQPXBN7
+Source + 8 unit tests: `contracts/escrow/` · Full log:
 `contracts/escrow/DEPLOYMENT.md`
 
 - Terms: 30 XLM, 3 × 10 XLM milestones, native XLM SAC
@@ -135,10 +135,15 @@ Source + 7 unit tests: `contracts/escrow/` · Full log:
   `8ba36e5059c155ffff43aa9dfa64c558d4a07a49e3479b6f8ab2aeb908525cca`
 - Re-release attempt rejected on-chain: `MilestoneAlreadySettled` ✔
 - Live state via API: `GET /api/contract` (funded, m1 released, m2–m3 locked)
+- Hardened v2 redeploy 2026-12-14 (the contract ID above): deploy
+  `52e50d0fcb138e2072319218e726b7d9db0acf497b10dcc85cfed42e986fc4dc`,
+  initialize `170e1a868f4492aa8d4022f6f926be78a09713129f3431b69e61f5ea998dbcce`,
+  same 30 XLM / 3×10 terms, milestone 0 released. The fund/release txs
+  above are the v1 instance's historical proof.
 
 ## Demo video
 
-`vaultwork-demo.mp4` (94s, 1080p) — the flow shown executed for real
+https://youtu.be/I31dGtpfXxg (94s, 1080p) — the flow shown executed for real
 on testnet during capture (lock 100 XLM `8c63c052e171…`, solo theft
 rejected `tx_bad_auth`, release `4916535a0663…`, receipt generated).
 
@@ -163,7 +168,7 @@ split, cancel-before-start, guards, initialize validation).
   `9197af88b98de45122dc6d1e856b2b990c403fb9dabc3e6480358521d4c9977e`,
   frozen vested **5.8 XLM** withdrawn by freelancer after cancel
   `238c5ed5b5959ab3b4d28ba302bb4488ccb7ccc2e5a74074db4e9b25f913590c`.
-- **Live demo stream** `CBKRTKHYD5LTYEQ7AXIGMF6NTJYXL4WCJFRKTBGZJP2VS4ZXKTINRHCM`
+- **Live demo stream** `CDCSEL6NNADCEO4DU3LUC4NIGMEBK3EZK4E24SYRADNJEQFWN27Z4ZDW`
   — 1,000 XLM over 30 days, fund tx
   `1b9520de962540d0b2054bc8ae095f785246789ce00c6ce4801f301d9b5a1edb`;
   vesting ticks live in the demo UI via `GET /api/stream`.

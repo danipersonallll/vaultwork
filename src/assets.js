@@ -34,12 +34,21 @@ export function resolveAsset(spec) {
     [code, issuer] = parts;
   } else if (typeof spec === "object") {
     ({ code, issuer } = spec);
+  } else {
+    throw new Error('Invalid asset: use "XLM", "CODE:ISSUER" or {code, issuer}');
   }
-  if (!code || !/^[A-Za-z0-9]{1,12}$/.test(code)) {
-    throw new Error(`Invalid asset code "${code}"`);
+  if (typeof code !== "string" || !/^[A-Z0-9]{1,12}$/.test(code)) {
+    throw new Error(`Invalid asset code "${code}": 1-12 uppercase letters/digits`);
   }
-  if (code === XLM) return Asset.native();
-  Keypair.fromPublicKey(issuer); // throws on malformed issuer
+  if (code === XLM) {
+    // "XLM:<issuer>" must not silently become native XLM.
+    throw new Error('Invalid asset: native XLM takes no issuer — pass "XLM" alone');
+  }
+  if (typeof issuer !== "string" || !issuer) {
+    throw new Error(`Invalid asset: missing issuer for code "${code}"`);
+  }
+  try { Keypair.fromPublicKey(issuer); }
+  catch { throw new Error(`Invalid asset issuer "${issuer}": not a valid Stellar public key`); }
   return new Asset(code, issuer);
 }
 
@@ -58,7 +67,9 @@ export function describeAsset(asset) {
  */
 export function splitMilestones(total, percents) {
   const totalNum = Number(total);
-  if (!(totalNum > 0)) throw new Error("Milestone total must be > 0");
+  if (!(totalNum > 0) || !/^\d+(\.\d{1,7})?$/.test(String(total).trim())) {
+    throw new Error("Milestone total must be a positive number with at most 7 decimals");
+  }
   if (!Array.isArray(percents) || percents.length === 0) {
     throw new Error("percents must be a non-empty array");
   }
@@ -69,15 +80,20 @@ export function splitMilestones(total, percents) {
   if (Math.abs(sum - 100) > 1e-9) {
     throw new Error(`Milestone percents must sum to 100 (got ${sum})`);
   }
-  const stroops = Math.round(totalNum * 1e7);
-  let allocated = 0;
+  // Exact stroop math (BigInt): float64 loses stroops near the ceiling.
+  const [whole, frac = ""] = String(total).trim().split(".");
+  const stroops = BigInt(whole) * 10_000_000n + BigInt((frac + "0000000").slice(0, 7));
+  let allocated = 0n;
   return percents.map((p, i) => {
     const part =
       i === percents.length - 1
         ? stroops - allocated
-        : Math.round((stroops * Number(p)) / 100);
+        : (stroops * BigInt(Math.round(Number(p) * 10000)) + 500_000n) / 1_000_000n;
     allocated += part;
-    return (part / 1e7).toFixed(7).replace(/\.?0+$/, "");
+    if (part <= 0n) throw new Error("Milestone percent too small for this total (rounds to 0)");
+    const w = part / 10_000_000n;
+    const f = (part % 10_000_000n).toString().padStart(7, "0").replace(/0+$/, "");
+    return f ? `${w}.${f}` : `${w}`;
   });
 }
 

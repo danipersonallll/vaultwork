@@ -38,17 +38,34 @@ export const FRIENDBOT = "https://friendbot.stellar.org";
 // All Horizon I/O goes through plain fetch (the SDK's bundled HTTP client
 // hangs behind some proxies; Horizon's REST API is simple JSON).
 // Retry transient network failures (flaky proxies drop sockets).
-export async function fetchRetry(url, options, attempts = 5) {
+export async function fetchRetry(url, options = {}, attempts = 5) {
   let lastErr;
   for (let i = 0; i < attempts; i++) {
     try {
-      return await fetch(url, options);
+      // Hard timeout per attempt: a stalled upstream must never hang
+      // the request until the platform kills it with an HTML 504.
+      return await fetch(url, { ...options, signal: AbortSignal.timeout(15_000) });
     } catch (e) {
       lastErr = e;
-      await new Promise((r) => setTimeout(r, 1000 * (i + 1)));
+      if (i < attempts - 1) await new Promise((r) => setTimeout(r, 1000 * (i + 1)));
     }
   }
   throw lastErr;
+}
+
+/** Parse a secret key with a field-named error (never echoes the value). */
+export function secretKeypair(secret, field = "secret") {
+  if (typeof secret !== "string" || !secret) throw new Error(`Missing ${field} (Stellar secret key S...)`);
+  try { return Keypair.fromSecret(secret.trim()); }
+  catch { throw new Error(`Invalid ${field}: not a valid Stellar secret key`); }
+}
+
+/** Validate a public key with a field-named error. */
+export function publicKey(key, field = "publicKey") {
+  if (typeof key !== "string" || !key) throw new Error(`Missing ${field} (Stellar public key G...)`);
+  try { Keypair.fromPublicKey(key.trim()); }
+  catch { throw new Error(`Invalid ${field}: not a valid Stellar public key`); }
+  return key.trim();
 }
 
 export async function horizonGet(path, horizonUrl = TESTNET_HORIZON) {
@@ -60,13 +77,19 @@ export async function horizonGet(path, horizonUrl = TESTNET_HORIZON) {
 
 /** Validate an XLM amount string: positive, max 7 decimals, sane ceiling. */
 export function validateAmount(amount) {
+  if (typeof amount !== "string" && typeof amount !== "number") {
+    throw new Error("Invalid amount: use a positive number with at most 7 decimals");
+  }
+  if (typeof amount === "number" && !Number.isFinite(amount)) {
+    throw new Error("Invalid amount: use a positive number with at most 7 decimals");
+  }
   const s = String(amount).trim();
   if (!/^\d+(\.\d{1,7})?$/.test(s)) {
     throw new Error(`Invalid amount "${amount}": use a positive number with at most 7 decimals`);
   }
   const n = Number(s);
   if (!(n > 0)) throw new Error("Amount must be greater than 0");
-  if (n > 1_000_000) throw new Error("Amount exceeds demo ceiling of 1,000,000 XLM");
+  if (n > 1_000_000) throw new Error("Amount exceeds demo ceiling of 1,000,000");
   return s;
 }
 
@@ -77,13 +100,18 @@ export function validateTiming(releaseAt, reclaimAt, nowSec = Math.floor(Date.no
   }
   if (releaseAt <= nowSec) throw new Error("releaseAt must be in the future");
   if (reclaimAt <= releaseAt) throw new Error("reclaimAt must be after releaseAt (grace period)");
+  // Typo guard: no escrow may lock funds for more than ~2 years.
+  const MAX_HORIZON = 2 * 365 * 24 * 3600;
+  if (nowSec > 0 && (releaseAt - nowSec > MAX_HORIZON || reclaimAt - nowSec > MAX_HORIZON)) {
+    throw new Error("releaseAt/reclaimAt too far in the future (max ~2 years)");
+  }
   return { releaseAt, reclaimAt };
 }
 
 /** Build the two claimants for an escrow. Pure function, unit-tested. */
 export function buildClaimants({ freelancer, client, releaseAt, reclaimAt }) {
-  Keypair.fromPublicKey(freelancer); // throws on malformed address
-  Keypair.fromPublicKey(client);
+  publicKey(freelancer, "freelancer");
+  publicKey(client, "client");
   if (freelancer === client) throw new Error("Freelancer and client must differ");
   validateTiming(releaseAt, reclaimAt, 0); // structural check only
   const freelancerPredicate = Claimant.predicateAnd(
@@ -143,20 +171,33 @@ export function buildTxXdr({ source, sequence, operations, memo }) {
 
 /** Add one signature to an XDR envelope, return the new XDR. */
 export function addSignature(xdrEnvelope, secret) {
-  const tx = new Transaction(xdrEnvelope, Networks.TESTNET);
-  tx.sign(Keypair.fromSecret(secret));
+  let tx;
+  try { tx = new Transaction(xdrEnvelope, Networks.TESTNET); }
+  catch { throw new Error("Invalid signedXdr: not a valid Stellar transaction envelope"); }
+  tx.sign(secretKeypair(secret, "coSignerSecret"));
   return tx.toXDR();
 }
 
 /** Submit an already-signed XDR envelope to Horizon. */
 export async function submitSignedXdr(xdrEnvelope, horizonUrl = TESTNET_HORIZON) {
   // Validate it parses as a testnet transaction before sending.
-  new Transaction(xdrEnvelope, Networks.TESTNET);
-  const res = await fetchRetry(`${horizonUrl}/transactions`, {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ tx: xdrEnvelope }),
-  });
+  let tx;
+  try { tx = new Transaction(xdrEnvelope, Networks.TESTNET); }
+  catch { throw new Error("Invalid signedXdr: not a valid Stellar transaction envelope"); }
+  let res;
+  try {
+    res = await fetchRetry(`${horizonUrl}/transactions`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ tx: xdrEnvelope }),
+    }, 1); // never blind-retry a submission: it may have landed
+  } catch (e) {
+    // Response lost in transit: check whether the tx landed anyway.
+    const hash = tx.hash().toString("hex");
+    const landed = await horizonGet(`/transactions/${hash}`, horizonUrl).catch(() => null);
+    if (landed) return landed;
+    throw e;
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const codes = data?.extras?.result_codes;
@@ -176,11 +217,19 @@ export async function submitTx({ source, operations, signers, memo, horizonUrl =
   const unsigned = buildTxXdr({ source: sourcePub, sequence: acct.sequence, operations, memo });
   const tx = new Transaction(unsigned, Networks.TESTNET);
   for (const kp of signers) tx.sign(kp);
-  const res = await fetchRetry(`${horizonUrl}/transactions`, {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ tx: tx.toXDR() }),
-  });
+  let res;
+  try {
+    res = await fetchRetry(`${horizonUrl}/transactions`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ tx: tx.toXDR() }),
+    }, 1); // no blind retry: a lost response may still have landed
+  } catch (e) {
+    const hash = tx.hash().toString("hex");
+    const landed = await horizonGet(`/transactions/${hash}`, horizonUrl).catch(() => null);
+    if (landed) return landed;
+    throw e;
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const codes = data?.extras?.result_codes;
@@ -212,8 +261,8 @@ export async function createEscrow({
   reclaimAt,
   horizonUrl,
 }) {
-  const clientKp = Keypair.fromSecret(clientSecret);
-  validateAmount(amount);
+  const clientKp = secretKeypair(clientSecret, "clientSecret");
+  amount = validateAmount(amount);
   validateTiming(releaseAt, reclaimAt);
   const asset = resolveAsset(assetSpec);
   const claimants = buildClaimants({
@@ -239,9 +288,13 @@ export async function createEscrow({
 
 /** Add a trustline so an account can hold/claim a non-native asset. */
 export async function addTrustline({ secret, asset: assetSpec, horizonUrl }) {
-  const kp = Keypair.fromSecret(secret);
+  const kp = secretKeypair(secret);
   const asset = resolveAsset(assetSpec);
   if (asset.isNative()) return { txHash: null, note: "XLM needs no trustline" };
+  const existing = await getBalances(kp.publicKey(), horizonUrl);
+  if (existing?.some((b) => b.code === asset.getCode() && b.issuer === asset.getIssuer())) {
+    return { txHash: null, existing: true, asset: describeAsset(asset) };
+  }
   const result = await submit(kp, Operation.changeTrust({ asset }), horizonUrl);
   return { txHash: result.hash, asset: describeAsset(asset) };
 }
@@ -253,9 +306,9 @@ export async function addTrustline({ secret, asset: assetSpec, horizonUrl }) {
  * is identical.
  */
 export async function issueDemoUsd({ issuerSecret, destination, amount, horizonUrl }) {
-  const issuerKp = Keypair.fromSecret(issuerSecret);
-  validateAmount(amount);
-  Keypair.fromPublicKey(destination);
+  const issuerKp = secretKeypair(issuerSecret, "issuerSecret");
+  amount = validateAmount(amount);
+  destination = publicKey(destination, "destination");
   const asset = new Asset("USDC", issuerKp.publicKey());
   const result = await submit(
     issuerKp,
@@ -267,7 +320,8 @@ export async function issueDemoUsd({ issuerSecret, destination, amount, horizonU
 
 /** Claim (freelancer, inside window) or reclaim (client, after window). */
 export async function claimEscrow({ secret, balanceId, horizonUrl }) {
-  const kp = Keypair.fromSecret(secret);
+  const kp = secretKeypair(secret);
+  if (!/^[0-9a-fA-F]{72}$/.test(balanceId ?? "")) throw new Error("Invalid claimable balance id");
   const result = await submit(
     kp,
     Operation.claimClaimableBalance({ balanceId }),
@@ -278,15 +332,16 @@ export async function claimEscrow({ secret, balanceId, horizonUrl }) {
 
 /** Fetch one escrow's live status from Horizon. Returns null if gone (claimed). */
 export async function getEscrow(balanceId, horizonUrl) {
-  const cb = await horizonGet(`/claimable_balances/${balanceId}`, horizonUrl);
+  if (!/^[0-9a-fA-F]{72}$/.test(balanceId ?? "")) throw new Error("Invalid claimable balance id");
+  const cb = await horizonGet(`/claimable_balances/${encodeURIComponent(balanceId)}`, horizonUrl);
   return cb ? normalize(cb) : null;
 }
 
 /** List open escrows where `account` is a claimant. */
 export async function listEscrows(account, horizonUrl) {
-  Keypair.fromPublicKey(account);
+  account = publicKey(account, "account");
   const page = await horizonGet(
-    `/claimable_balances?claimant=${account}&limit=50&order=desc`,
+    `/claimable_balances?claimant=${encodeURIComponent(account)}&limit=50&order=desc`,
     horizonUrl,
   );
   return (page?._embedded?.records ?? []).map(normalize);
@@ -307,16 +362,16 @@ function normalize(cb) {
 }
 
 /** Native XLM balance of an account (string), or null if unfunded. */
-export async function getBalance(publicKey, horizonUrl) {
-  const acct = await horizonGet(`/accounts/${publicKey}`, horizonUrl);
+export async function getBalance(pk, horizonUrl) {
+  const acct = await horizonGet(`/accounts/${encodeURIComponent(publicKey(pk))}`, horizonUrl);
   if (!acct) return null;
   const native = acct.balances.find((b) => b.asset_type === "native");
   return native ? native.balance : "0";
 }
 
 /** All balances of an account: [{code, issuer, balance}], or null. */
-export async function getBalances(publicKey, horizonUrl) {
-  const acct = await horizonGet(`/accounts/${publicKey}`, horizonUrl);
+export async function getBalances(pk, horizonUrl) {
+  const acct = await horizonGet(`/accounts/${encodeURIComponent(publicKey(pk))}`, horizonUrl);
   if (!acct) return null;
   return acct.balances.map((b) => ({
     code: b.asset_type === "native" ? "XLM" : b.asset_code,
@@ -330,7 +385,7 @@ export async function getBalances(publicKey, horizonUrl) {
  * Source is the claimant's own account; they sign in their wallet.
  */
 export async function buildClaimTxXdr({ source, balanceId, horizonUrl = TESTNET_HORIZON }) {
-  Keypair.fromPublicKey(source);
+  source = publicKey(source, "source");
   if (!/^[0-9a-fA-F]{72}$/.test(balanceId)) throw new Error("Invalid claimable balance id");
   const acct = await horizonGet(`/accounts/${source}`, horizonUrl);
   if (!acct) throw new Error(`Account ${source} not found on testnet (fund it first)`);

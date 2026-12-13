@@ -21,10 +21,12 @@ use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, token, Address, Env, Vec,
 };
 
-/// Extend instance storage TTL when it drops below ~1 day of ledgers
-/// (5s/ledger), out to ~100k ledgers (~5.8 days) on every mutating call.
-const TTL_THRESHOLD: u32 = 17_280;
-const TTL_EXTEND_TO: u32 = 100_000;
+/// Extend instance storage TTL when it drops below ~29 days of ledgers
+/// (5s/ledger), out to ~173 days (near the network max entry TTL), on
+/// every mutating call — a 30-day gig/stream must never archive
+/// mid-flight. Anyone can also call `bump_ttl` permissionlessly.
+const TTL_THRESHOLD: u32 = 500_000;
+const TTL_EXTEND_TO: u32 = 3_000_000;
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -40,6 +42,7 @@ pub enum Error {
     MilestoneNotFound = 8,
     MilestoneAlreadySettled = 9,
     Unauthorized = 10,
+    InvalidToken = 11,
 }
 
 #[contracttype]
@@ -152,7 +155,11 @@ impl VaultWorkEscrow {
         if client == freelancer || client == arbiter || freelancer == arbiter {
             return Err(Error::PartiesNotDistinct);
         }
-        if milestone_amounts.is_empty() || total_amount <= 0 {
+        if token == client || token == freelancer || token == arbiter
+            || token == env.current_contract_address() {
+            return Err(Error::InvalidToken);
+        }
+        if milestone_amounts.is_empty() || milestone_amounts.len() > 50 || total_amount <= 0 {
             return Err(Error::InvalidMilestones);
         }
         let mut sum: i128 = 0;
@@ -206,13 +213,15 @@ impl VaultWorkEscrow {
             .instance()
             .get(&DataKey::TotalAmount)
             .ok_or(Error::NotInitialized)?;
+        // Checks-effects-interactions: mark funded before the external
+        // token call (a failed transfer rolls the whole tx back anyway).
+        env.storage().instance().set(&DataKey::Funded, &true);
         let token_id = Self::token(&env)?;
         token::Client::new(&env, &token_id).transfer(
             &client,
             &env.current_contract_address(),
             &total,
         );
-        env.storage().instance().set(&DataKey::Funded, &true);
         Self::extend_ttl(&env);
         Fund {
             client,
@@ -279,6 +288,11 @@ impl VaultWorkEscrow {
         }
         .publish(&env);
         Ok(())
+    }
+
+    /// Permissionless TTL bump so a long gig never archives.
+    pub fn bump_ttl(env: Env) {
+        Self::extend_ttl(&env);
     }
 
     /// Full escrow state for proof pages / dashboards.

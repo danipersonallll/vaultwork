@@ -1,3 +1,9 @@
 node_modules/
 .env
 **/target/
+.env.*
+*.pem
+*.key
+.vercel/
+contracts/*/target/
+**/test_snapshots/

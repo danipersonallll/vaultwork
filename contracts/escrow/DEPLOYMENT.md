@@ -112,3 +112,19 @@ stellar CLI does not pick up, so RPC calls were relayed through a local
 forwarder to `https://soroban-testnet.stellar.org` and friendbot was
 called with `curl`. On a normal machine the commands above work as-is
 with `--network testnet`.
+
+## v2 deployment (hardened, 2026-12-14)
+
+Bug-hunt hardening redeploy: TTL extended to ~173 days + permissionless
+`bump_ttl`, checks-effects-interactions in `fund`, token-must-not-be-a-party
+validation, milestone count capped at 50. Same demo state as v1
+(30 XLM, 3×10 milestones, milestone 0 released, 20 XLM locked).
+
+- **Contract ID:** `CDRMF2K2RLZ4C2OFXC55UPQHLSMVQY2SOC4ZAW43LETKIOL26NQPXBN7`
+- Deploy tx: `52e50d0fcb138e2072319218e726b7d9db0acf497b10dcc85cfed42e986fc4dc`
+- `initialize` tx: `170e1a868f4492aa8d4022f6f926be78a09713129f3431b69e61f5ea998dbcce`
+- Parties: client `GC5KAFFMW5T6JIBHLS2VL35KOFHBXGTLMU4Z27OVJ4QTXC2QT5BCEQYD`,
+  freelancer `GD2U32JUYU7H56TPW7P63OXFWI4FAP6AEMDGBTIMKXIYBWUZEGBO7MY4`,
+  arbiter `GCS5PBLDQ54K2IPLNVGXFUCDCANENEGERJL475PPONNQFTCIXPN4AUUL`
+- Unit tests: `cargo test` → **8 passed** (adds hardening test).
+- The v1 instance above remains on testnet as historical proof.

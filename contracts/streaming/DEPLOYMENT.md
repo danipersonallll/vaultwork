@@ -73,3 +73,19 @@ deployment above was run from a sandbox whose egress proxy the
 stellar CLI does not pick up, so RPC calls were relayed through a
 local forwarder to `https://soroban-testnet.stellar.org`. On a
 normal machine `--network testnet` works as-is.
+
+## v2 live stream (hardened, 2026-12-14)
+
+Bug-hunt hardening redeploy: TTL ~173 days + permissionless `bump_ttl`,
+checks-effects-interactions in `fund`, token-must-not-be-a-party,
+already-ended windows rejected, overflow-safe vesting math. The proof and
+cancel instances above remain valid historical proof; the live UI counter
+now runs on this instance (1,000 XLM / 30 days).
+
+- **Contract ID:** `CDCSEL6NNADCEO4DU3LUC4NIGMEBK3EZK4E24SYRADNJEQFWN27Z4ZDW`
+  (window `1797194885`–`1799786885`)
+- `initialize` tx: `535437b7748a9a3265330f5230612cd81bef8d562176add23cfd0e888e07840e`
+- `fund` tx: `61fa71ae8fbdcaca6d38f8469a7c71b935f9e3a0b02633bf233cabaecf554e03`
+- Parties: client `GC5KAFFMW5T6JIBHLS2VL35KOFHBXGTLMU4Z27OVJ4QTXC2QT5BCEQYD`,
+  freelancer `GD2U32JUYU7H56TPW7P63OXFWI4FAP6AEMDGBTIMKXIYBWUZEGBO7MY4`
+- Unit tests: `cargo test` → **8 passed** (adds hardening test).

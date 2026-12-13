@@ -26,10 +26,12 @@ use soroban_sdk::{
     contract, contracterror, contractevent, contractimpl, contracttype, token, Address, Env,
 };
 
-/// Extend instance storage TTL when it drops below ~1 day of ledgers
-/// (5s/ledger), out to ~100k ledgers (~5.8 days) on every mutating call.
-const TTL_THRESHOLD: u32 = 17_280;
-const TTL_EXTEND_TO: u32 = 100_000;
+/// Extend instance storage TTL when it drops below ~29 days of ledgers
+/// (5s/ledger), out to ~173 days (near the network max entry TTL), on
+/// every mutating call — a 30-day gig/stream must never archive
+/// mid-flight. Anyone can also call `bump_ttl` permissionlessly.
+const TTL_THRESHOLD: u32 = 500_000;
+const TTL_EXTEND_TO: u32 = 3_000_000;
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -45,6 +47,7 @@ pub enum Error {
     NothingToWithdraw = 8,
     AlreadyCancelled = 9,
     StreamAlreadyEnded = 10,
+    InvalidToken = 11,
 }
 
 #[contracttype]
@@ -150,10 +153,18 @@ impl VaultWorkStreaming {
         if client == freelancer {
             return Err(Error::PartiesNotDistinct);
         }
+        if token == client || token == freelancer
+            || token == env.current_contract_address() {
+            return Err(Error::InvalidToken);
+        }
         if total_amount <= 0 {
             return Err(Error::InvalidAmount);
         }
-        if end_time <= start_time {
+        // Window must end in the future and span at most ~5 years: a
+        // past end would vest 100% the moment it is funded.
+        if end_time <= start_time
+            || end_time <= env.ledger().timestamp()
+            || end_time - start_time > 5 * 365 * 24 * 3600 {
             return Err(Error::InvalidWindow);
         }
 
@@ -282,6 +293,11 @@ impl VaultWorkStreaming {
         Ok(refund)
     }
 
+    /// Permissionless TTL bump so a long stream never archives.
+    pub fn bump_ttl(env: Env) {
+        Self::extend_ttl(&env);
+    }
+
     /// Vested amount right now (frozen after cancel, capped at total).
     pub fn vested_amount(env: Env) -> Result<i128, Error> {
         Self::vested(&env)
@@ -341,7 +357,9 @@ impl VaultWorkStreaming {
         }
         let elapsed = (now - start) as i128;
         let duration = (end - start) as i128;
-        Ok(total * elapsed / duration)
+        // Overflow-safe floor(total * elapsed / duration): decompose so
+        // no intermediate exceeds ~total (duration is capped at init).
+        Ok(total / duration * elapsed + (total % duration) * elapsed / duration)
     }
 
     fn client(env: &Env) -> Result<Address, Error> {

@@ -2,11 +2,11 @@
 // escrow contract (contracts/escrow) via Soroban RPC simulation.
 // Read-only — no keys, no signing. Testnet only.
 
-import { Contract, Networks, rpc, scValToNative, TransactionBuilder, Account } from "@stellar/stellar-sdk";
+import { Contract, Networks, rpc, scValToNative, StrKey, TransactionBuilder, Account } from "@stellar/stellar-sdk";
 
 export const ESCROW_CONTRACT_ID =
   process.env.ESCROW_CONTRACT_ID ??
-  "CBTL7SC7WYESYRRKKB3ZFEVYXBYVEZFUEVYTHOAVZJWGKDEIOWEJ4URV";
+  "CDRMF2K2RLZ4C2OFXC55UPQHLSMVQY2SOC4ZAW43LETKIOL26NQPXBN7";
 
 const RPC_URL = process.env.SOROBAN_RPC_URL ?? "https://soroban-testnet.stellar.org";
 
@@ -15,7 +15,7 @@ const RPC_URL = process.env.SOROBAN_RPC_URL ?? "https://soroban-testnet.stellar.
 const SIM_SOURCE = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
 
 export function isContractId(id) {
-  return typeof id === "string" && /^C[A-Z2-7]{55}$/.test(id);
+  return typeof id === "string" && StrKey.isValidContract(id);
 }
 
 export async function getContractState(contractId = ESCROW_CONTRACT_ID) {
@@ -31,9 +31,13 @@ export async function getContractState(contractId = ESCROW_CONTRACT_ID) {
     .build();
   const sim = await server.simulateTransaction(tx);
   if (rpc.Api.isSimulationError(sim)) {
-    throw new Error(`Soroban simulation failed: ${sim.error}`);
+    throw new Error("Contract state unavailable (simulation failed — wrong contract or not initialized)");
   }
   const state = scValToNative(sim.result.retval);
+  if (!state || !Array.isArray(state.milestones) || state.total_amount === undefined
+      || !state.client || !state.freelancer || !state.arbiter) {
+    throw new Error("Not a VaultWork escrow contract");
+  }
   const milestones = (state.milestones ?? []).map((m) => ({
     amount: m.amount?.toString(),
     settled: Boolean(m.released || m.refunded),

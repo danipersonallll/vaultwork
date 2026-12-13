@@ -11,7 +11,7 @@ import { isContractId } from "./soroban.js";
 
 // Set after testnet deployment (see contracts/streaming/DEPLOYMENT.md).
 export const STREAMING_CONTRACT_ID =
-  process.env.STREAMING_CONTRACT_ID ?? "CBKRTKHYD5LTYEQ7AXIGMF6NTJYXL4WCJFRKTBGZJP2VS4ZXKTINRHCM";
+  process.env.STREAMING_CONTRACT_ID ?? "CDCSEL6NNADCEO4DU3LUC4NIGMEBK3EZK4E24SYRADNJEQFWN27Z4ZDW";
 
 const RPC_URL = process.env.SOROBAN_RPC_URL ?? "https://soroban-testnet.stellar.org";
 const SIM_SOURCE = "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF";
@@ -52,9 +52,13 @@ export async function getStreamState(contractId = STREAMING_CONTRACT_ID) {
     .build();
   const sim = await server.simulateTransaction(tx);
   if (rpc.Api.isSimulationError(sim)) {
-    throw new Error(`Soroban simulation failed: ${sim.error}`);
+    throw new Error("Stream state unavailable (simulation failed — wrong contract or not initialized)");
   }
   const s = scValToNative(sim.result.retval);
+  if (!s || s.total_amount === undefined || s.start_time === undefined
+      || s.end_time === undefined || s.vested_amount === undefined) {
+    throw new Error("Not a VaultWork streaming contract");
+  }
   const total = BigInt(s.total_amount);
   const duration = Number(s.end_time) - Number(s.start_time);
   const ratePerSecond = duration > 0 ? Number(total) / 1e7 / duration : 0;

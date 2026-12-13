@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VaultWork — escrow that protects freelancers</title>
+<title id="docTitle">VaultWork — escrow that protects freelancers</title>
+<meta name="description" content="Milestone escrow on Stellar that protects freelancers: 2-of-3 multisig, time-lock, Soroban contract and per-second streaming.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23c9a45c'/%3E%3Ctext x='50' y='70' font-size='58' font-family='sans-serif' font-weight='800' text-anchor='middle' fill='%23171204'%3EV%3C/text%3E%3C/svg%3E">
+<noscript><style>.reveal{opacity:1!important;transform:none!important}</style></noscript>
 <style>
   /* VaultWork design system v3 — Linear craft: near-black canvas, hairline
      borders, dense precise type, one sparing brass accent, fast subtle motion.
@@ -11,7 +14,7 @@
   :root{
     --bg:#08090a; --panel:#0f1011; --panel2:#141516; --panel3:#1a1b1d;
     --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.14);
-    --ink:#f7f8f8; --muted:#8a8f98; --faint:#62666d;
+    --ink:#f7f8f8; --muted:#8a8f98; --faint:#82868f;
     --brass:#c9a45c; --brass-ink:#171204;
     --green:#4cb782; --red:#e06c5f; --amber:#e2b93d;
     --sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
@@ -72,7 +75,7 @@
   .crumb .sep{opacity:.5}
   .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .lang{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel)}
-  .lang button{height:30px;padding:0 11px;background:transparent;color:var(--muted);
+  .lang button{height:34px;padding:0 11px;background:transparent;color:var(--muted);
     border:0;font:600 12px var(--sans);letter-spacing:.04em;cursor:pointer;
     transition:background .15s,color .15s}
   .lang button.on{background:var(--panel3);color:var(--ink)}
@@ -237,6 +240,13 @@
   .pal-foot{display:flex;gap:16px;padding:10px 16px;border-top:1px solid var(--line);
     color:var(--faint);font-size:11.5px}
 
+  .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);z-index:120;
+    background:var(--panel3);border:1px solid var(--line2);color:var(--ink);border-radius:8px;
+    padding:10px 16px;font-size:13.5px;opacity:0;pointer-events:none;max-width:min(92vw,560px);
+    transition:opacity .25s var(--ease),transform .25s var(--ease);box-shadow:0 16px 40px rgba(0,0,0,.5)}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.bad{border-color:rgba(224,108,95,.55);color:#f0b3ab}
+  h2.seclabel{font-size:13px}
   @media(max-width:900px){
     .shell{grid-template-columns:1fr}
     .side{display:none}
@@ -251,6 +261,8 @@
     .hero{padding-top:32px}
     .card,.status{padding:18px}
     .fxrow{grid-template-columns:1fr auto}
+    @media(max-width:480px){.row{grid-template-columns:1fr}.steps{grid-template-columns:1fr}}
+    input,select{font-size:16px}
     .tabs{width:100%}
     .tabs button{flex:1}
     .tabs b{white-space:normal}
@@ -265,41 +277,41 @@
 <body>
 <div class="shell">
   <aside class="side">
-    <div class="brand"><span class="mark">V</span><b>VaultWork</b><span class="chev">▾</span></div>
-    <button class="searchbtn" id="openPalette"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search…<kbd>⌘K</kbd></button>
-    <div class="side-label">Workspace</div>
-      <a class="navitem on" href="#sec-escrow" data-nav="sec-escrow"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Escrow<span class="count">4</span></a>
-      <a class="navitem" href="#contractCard" data-nav="contractCard"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg>Contract</a>
-      <a class="navitem" href="#streamCard" data-nav="streamCard"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Streaming<span class="dot live livedot"></span></a>
-      <a class="navitem" href="#agentCard" data-nav="agentCard"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.5-3.5 4-5 7-5s5.5 1.5 7 5"/></svg>Agent</a>
-      <a class="navitem" href="#fxCard" data-nav="fxCard"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 21l-4-4 4-4"/></svg>Live FX</a>
-      <a class="navitem" href="#sec-activity" data-nav="sec-activity"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Activity</a>
-    <div class="side-foot">Stellar testnet demo<br>No real funds · 4 escrow modes</div>
+    <div class="brand"><span class="mark">V</span><b>VaultWork</b></div>
+    <button class="searchbtn" id="openPalette"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span data-i18n="searchB"></span><kbd class="kbdHint">⌘K</kbd></button>
+    <div class="side-label" data-i18n="workspace"></div>
+      <a class="navitem on" href="#sec-escrow" data-nav="sec-escrow"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span data-i18n="navEscrow"></span><span class="count">4</span></a>
+      <a class="navitem" href="#contractCard" data-nav="contractCard"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m8 8-4 4 4 4M16 8l4 4-4 4"/></svg><span data-i18n="navContract"></span></a>
+      <a class="navitem" href="#streamCard" data-nav="streamCard"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span data-i18n="navStreaming"></span><span class="dot live livedot"></span></a>
+      <a class="navitem" href="#agentCard" data-nav="agentCard"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.5-3.5 4-5 7-5s5.5 1.5 7 5"/></svg><span data-i18n="navAgent"></span></a>
+      <a class="navitem" href="#fxCard" data-nav="fxCard"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h13M13 3l4 4-4 4M20 17H7M11 21l-4-4 4-4"/></svg><span data-i18n="navFx"></span></a>
+      <a class="navitem" href="#sec-activity" data-nav="sec-activity"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span data-i18n="navActivity"></span></a>
+    <div class="side-foot" data-i18n="sideFoot"></div>
   </aside>
 <main>
   <div class="topbar rise">
     <div class="crumb"><b>VaultWork</b><span class="sep">/</span><span id="crumbSec">Escrow</span></div>
-    <div class="top-actions"><button class="act secondary inline" id="openPaletteTop">⌘K</button>
-      <div class="lang">
-        <button id="langEn" class="on">EN</button>
-        <button id="langId">ID</button>
+    <div class="top-actions"><button class="act secondary inline kbdHint" id="openPaletteTop">⌘K</button>
+      <div class="lang" role="group" aria-label="Language">
+        <button id="langEn" class="on" aria-pressed="true">EN</button>
+        <button id="langId" aria-pressed="false">ID</button>
       </div>
       <button class="act secondary inline" id="connectWallet" data-i18n="walletB"></button>
     </div>
   </div>
   <nav class="mobilenav">
-    <a class="on" href="#sec-escrow" data-nav="sec-escrow">Escrow</a>
-    <a href="#contractCard" data-nav="contractCard">Contract</a>
-    <a href="#streamCard" data-nav="streamCard">Streaming</a>
-    <a href="#agentCard" data-nav="agentCard">Agent</a>
-    <a href="#fxCard" data-nav="fxCard">Live FX</a>
-    <a href="#sec-activity" data-nav="sec-activity">Activity</a>
+    <a class="on" href="#sec-escrow" data-nav="sec-escrow" data-i18n="navEscrow"></a>
+    <a href="#contractCard" data-nav="contractCard" data-i18n="navContract"></a>
+    <a href="#streamCard" data-nav="streamCard" data-i18n="navStreaming"></a>
+    <a href="#agentCard" data-nav="agentCard" data-i18n="navAgent"></a>
+    <a href="#fxCard" data-nav="fxCard" data-i18n="navFx"></a>
+    <a href="#sec-activity" data-nav="sec-activity" data-i18n="navActivity"></a>
   </nav>
   <p class="mono" id="walletInfo"></p>
 
   <div class="hero rise d1">
-    <div class="eyebrow"><span class="dot live"></span>Live on Stellar testnet</div>
-    <h1>Escrow that protects <em>freelancers</em></h1>
+    <div class="eyebrow"><span class="dot live"></span><span data-i18n="eyebrow"></span></div>
+    <h1 data-i18n-html="h1"></h1>
     <p class="tag" data-i18n="tag"></p>
     <span class="badge" data-i18n="badge"></span>
   </div>
@@ -311,10 +323,10 @@
     <div class="step"><b>04</b><p data-i18n="s4"></p></div>
   </div>
 
-  <div class="seclabel" id="sec-escrow">Escrow <span class="count">4 modes</span><span class="hint"><kbd>⌘K</kbd> for commands</span></div>
-  <div class="tabs rise d3">
-    <button id="tabApproval" class="on"><b data-i18n="modeA"></b><small data-i18n="modeAd"></small></button>
-    <button id="tabTimelock"><b data-i18n="modeT"></b><small data-i18n="modeTd"></small></button>
+  <h2 class="seclabel" id="sec-escrow"><span data-i18n="navEscrow"></span> <span class="count" data-i18n="modes4"></span><span class="hint"><kbd class="kbdHint">⌘K</kbd> <span data-i18n="forCommands"></span></span></h2>
+  <div class="tabs rise d3" role="tablist">
+    <button id="tabApproval" class="on" role="tab" aria-selected="true"><b data-i18n="modeA"></b></button>
+    <button id="tabTimelock" role="tab" aria-selected="false"><b data-i18n="modeT"></b></button>
   </div>
   <p class="modedesc" id="modeDesc"></p>
 
@@ -329,14 +341,14 @@
     <section class="card">
       <h2 data-i18n="lockH"></h2>
       <div class="row">
-        <div><label data-i18n="amountL"></label><input id="amount" value="100"></div>
-        <div><label data-i18n="assetL"></label>
+        <div><label for="amount" data-i18n="amountL"></label><input id="amount" value="100" type="number" inputmode="decimal" min="0" step="any"></div>
+        <div><label for="asset" data-i18n="assetL"></label>
           <select id="asset"><option value="XLM">XLM</option><option value="USDC">USDC (test)</option></select></div>
       </div>
       <div id="timelockFields" style="display:none">
         <div class="row">
-          <div><label data-i18n="unlockL"></label><input id="releaseIn" value="20"></div>
-          <div><label data-i18n="windowL"></label><input id="grace" value="3600"></div>
+          <div><label for="releaseIn" data-i18n="unlockL"></label><input id="releaseIn" value="20" type="number" inputmode="numeric" min="1" step="1"></div>
+          <div><label for="grace" data-i18n="windowL"></label><input id="grace" value="3600" type="number" inputmode="numeric" min="10" step="1"></div>
         </div>
       </div>
       <button class="act" id="mkEscrow" disabled data-i18n="lockB"></button>
@@ -346,7 +358,7 @@
     <section class="card" id="approvalCard">
       <h2 data-i18n="releaseH"></h2>
       <p class="how" data-i18n="releaseD"></p>
-      <label data-i18n="milestoneL"></label>
+      <label for="milestone" data-i18n="milestoneL"></label>
       <select id="milestone"><option value="50">50%</option><option value="30">30%</option>
         <option value="20">20%</option><option value="100">100%</option></select>
       <div class="btn-stack">
@@ -370,7 +382,7 @@
 
   <section class="status" id="statusCard">
     <span class="pill locked" id="statusPill"></span>
-    <div class="bar"><i id="statusBar"></i></div>
+    <div class="bar" role="progressbar" aria-label="Escrow progress"><i id="statusBar"></i></div>
     <p class="mono" id="statusText"></p>
   </section>
 
@@ -388,67 +400,78 @@
     <button class="act secondary" id="dlReceipt" data-i18n="dlB"></button>
   </section>
 
-  <div class="seclabel">On-chain <span class="count">Soroban</span></div>
+  <h2 class="seclabel"><span data-i18n="onchain"></span> <span class="count">Soroban</span></h2>
   <section class="status show reveal" id="contractCard">
-    <h2>Soroban contract mode <span class="tagpill"><i></i>live · testnet</span></h2>
-    <p class="how" id="contractBody">Loading deployed escrow contract state…</p>
+    <h2><span data-i18n="contractH"></span> <span class="tagpill"><i></i><span data-i18n="liveTestnet"></span></span></h2>
+    <p class="how" id="contractBody"></p>
     <p class="mono" id="contractMeta"></p>
   </section>
 
   <section class="status show reveal" id="streamCard">
-    <h2>Streaming milestones <span class="tagpill"><i></i>vesting per second</span></h2>
-    <p class="how">A streaming escrow contract pays the freelancer continuously — funds vest linearly every second, withdrawable anytime. The client can cancel, but only the <b>unvested</b> remainder comes back. Watch it tick:</p>
+    <h2><span data-i18n="streamH"></span> <span class="tagpill"><i></i><span data-i18n="vestingTag"></span></span></h2>
+    <p class="how" data-i18n-html="streamD"></p>
     <p class="bignum" id="streamVested">…</p>
-    <p class="how" id="streamSub">vested so far</p>
-    <div class="bar"><i id="streamBar"></i></div>
-    <p class="mono" id="streamMeta">Loading streaming contract state…</p>
+    <p class="how" id="streamSub"></p>
+    <div class="bar" role="progressbar" aria-label="Streaming vesting progress"><i id="streamBar"></i></div>
+    <p class="mono" id="streamMeta"></p>
   </section>
 
-  <div class="seclabel">Automation <span class="count">2</span></div>
+  <h2 class="seclabel"><span data-i18n="automation"></span> <span class="count">2</span></h2>
   <section class="status show reveal" id="agentCard">
-    <h2>Agent mode <span class="tagpill"><i></i>AI hires human</span></h2>
-    <p class="how">Every VaultWork action is one REST call, so an autonomous agent can lock escrow, verify proof-of-funds, check delivery and release payment with zero human clicks. Run it yourself: <span class="mono">VAULTWORK_API=https://vaultwork-delta.vercel.app node scripts/agent-hire.mjs</span></p>
-    <p class="mono" id="agentMeta">Loading last recorded agent run…</p>
+    <h2><span data-i18n="agentH"></span> <span class="tagpill"><i></i><span data-i18n="agentTag"></span></span></h2>
+    <p class="how"><span data-i18n="agentD"></span> <span class="mono">VAULTWORK_API=https://vaultwork-delta.vercel.app node scripts/agent-hire.mjs</span></p>
+    <p class="mono" id="agentMeta"></p>
   </section>
 
   <section class="status show reveal" id="fxCard">
-    <h2>What the freelancer actually receives <span class="tagpill"><i></i>live rate</span></h2>
-    <p class="how">Path payments convert XLM to USDC on Stellar itself. Live quote from Horizon mainnet path finding (read-only — the escrow demo runs on testnet):</p>
+    <h2><span data-i18n="fxH"></span> <span class="tagpill"><i></i><span data-i18n="fxTag"></span></span></h2>
+    <p class="how" data-i18n="fxD"></p>
     <div class="fxrow">
-      <div><label>Amount (XLM)</label><input id="fxAmount" value="100"></div>
-      <button class="act secondary" id="fxBtn">Quote</button>
+      <div><label for="fxAmount" data-i18n="fxAmountL"></label><input id="fxAmount" value="100" type="number" inputmode="decimal" min="1" step="any"></div>
+      <button class="act secondary" id="fxBtn" data-i18n="quoteB"></button>
     </div>
     <p class="bignum" id="fxMain">…</p>
     <p class="mono" id="fxMeta"></p>
   </section>
 
-  <div class="seclabel" id="sec-activity">Activity <span class="count" id="logCount">0</span></div>
-  <div class="log reveal" id="log"></div>
+  <h2 class="seclabel" id="sec-activity"><span data-i18n="navActivity"></span> <span class="count" id="logCount">0</span></h2>
+  <div class="log reveal" id="log" aria-live="polite"></div>
   <footer data-i18n="foot"></footer>
 </main>
 </div>
+<div class="toast" id="toast" role="status"></div>
 
-<div class="palette-wrap" id="paletteWrap" role="dialog" aria-label="Command palette">
+<div class="palette-wrap" id="paletteWrap" role="dialog" aria-modal="true" aria-label="Command palette">
   <div class="palette">
-    <input id="paletteInput" placeholder="Type a command or search…" autocomplete="off">
-    <div class="pal-list" id="paletteList"></div>
-    <div class="pal-foot"><span><kbd>↑↓</kbd> navigate</span><span><kbd>↵</kbd> run</span><span><kbd>esc</kbd> close</span></div>
+    <input id="paletteInput" data-i18n-ph="palPh" autocomplete="off">
+    <div class="pal-list" id="paletteList" role="listbox"></div>
+    <div class="pal-foot"><span><kbd>↑↓</kbd> <span data-i18n="palNav"></span></span><span><kbd>↵</kbd> <span data-i18n="palRun"></span></span><span><kbd>esc</kbd> <span data-i18n="palClose"></span></span></div>
   </div>
 </div>
 <script>
 const T = {
   en: {
+    title: "VaultWork — escrow that protects freelancers",
+    searchB: "Search…", workspace: "Workspace",
+    navEscrow: "Escrow", navContract: "Contract", navStreaming: "Streaming",
+    navAgent: "Agent", navFx: "Live FX", navActivity: "Activity",
+    sideFoot: "Stellar testnet demo — no real funds · 4 escrow modes",
+    eyebrow: "Live on Stellar testnet",
+    h1: "Escrow that protects <em>freelancers</em>",
     tag: "The client locks the money on Stellar up front — the freelancer sees it's real before starting, and nobody can take it alone.",
     badge: "Stellar testnet demo — no real funds",
     s1: "Client locks payment in escrow", s2: "Freelancer starts work, money is provably there",
     s3: "Client approves → release together (2-of-3)", s4: "Dispute? Arbiter + one side settles it",
+    modes4: "4 modes", forCommands: "for commands",
     modeA: "Approval mode · 2-of-3 multisig", modeAd: "Early release on approval, milestone payments, arbiter for disputes. Nobody moves money alone.",
     modeT: "Time-lock mode · claimable balance", modeTd: "Payment unlocks automatically at the milestone date. Client reclaims if the freelancer ghosts.",
     accountsH: "1 · Demo accounts", accountsD: "Create client, freelancer and arbiter accounts, funded by Friendbot with testnet XLM + test USDC.",
-    accountsB: "Create 3 accounts",
+    accountsB: "Create 3 accounts", creating: "Creating accounts on Stellar testnet… ~10s",
+    creatingLog: "Creating 3 testnet accounts…",
     lockH: "2 · Lock the escrow", amountL: "Amount", assetL: "Asset",
     unlockL: "Unlocks in (seconds)", windowL: "Claim window (seconds)", lockB: "Lock escrow on Stellar",
-    releaseH: "3 · Approve & release", releaseD: "Release needs client + freelancer signatures together. Refund needs client + arbiter. Try releasing alone — Stellar rejects it.",
+    locking: "Locking on Stellar…",
+    releaseH: "3 · Approve & release", releaseD: "Release and refund use the milestone size below. Release needs client + freelancer signatures together; refund needs client + arbiter. Try releasing alone — Stellar rejects it.",
     milestoneL: "Milestone size", releaseB: "Approve + release to freelancer",
     refundB: "Refund to client (client + arbiter)", soloB: "Try stealing it alone (client only)",
     claimH: "3 · Claim or reclaim", claimD: "After unlock, the freelancer claims inside the window. If the window closes unclaimed, only the client reclaims. Try early — Stellar rejects it.",
@@ -464,24 +487,78 @@ const T = {
     remaining: "still in escrow",
     walletB: "Connect Freighter wallet", walletNone: "Freighter not detected — install the Freighter extension to sign with your own wallet. Demo accounts still work.",
     walletOn: "Connected", walletNet: "Switch Freighter to Testnet to sign.",
+    walletBad: "Wallet did not return a valid address.",
     walletReleaseB: "Co-sign release with Freighter (client) + freelancer",
     walletClaimB: "Claim with Freighter (connected wallet signs)",
     proofH: "Proof of funds — share this link", copyB: "Copy proof link",
+    copied: "Proof link copied.", copyFail: "Copy failed — the link is in the proof card.",
+    noProof: "Lock an escrow first — then its proof link can be copied.",
     receiptH: "Reputation receipt", dlB: "Download receipt JSON",
     proofLocked: "locked in escrow right now", shareIt: "Send this link to the other party — it proves the funds are locked, live from Horizon.",
+    proofSettled: "This escrow is settled — nothing is locked anymore.",
+    proofNotEscrow: "That account is not a VaultWork escrow.",
+    invalidAmount: "Enter a valid amount (above 0, at most 1,000,000, max 7 decimals).",
+    invalidTiming: "Unlock must be at least 1 second and the claim window at least 10 seconds.",
+    needAccounts: "Create the demo accounts first.",
+    onchain: "On-chain", contractH: "Soroban contract mode", liveTestnet: "live · testnet",
+    contractLoading: "Loading deployed escrow contract state…",
+    contractBody: "A real Soroban escrow contract holds {total} for a {n}-milestone gig — {ms}. Double-release is rejected on-chain. Source + tests in contracts/escrow.",
+    milestone: "milestone", mReleased: "released ✔", mRefunded: "refunded", mLocked: "locked",
+    contractUnavailable: "Contract state unavailable: ",
+    streamH: "Streaming milestones", vestingTag: "vesting per second",
+    streamD: "A streaming escrow contract pays the freelancer continuously — funds vest linearly every second, withdrawable anytime. The client can cancel, but only the <b>unvested</b> remainder comes back. Watch it tick:",
+    streamLoading: "Loading streaming contract state…",
+    vestedUnit: "XLM vested",
+    streamSub: "vested of {total} XLM · withdrawable now {w} XLM",
+    streamTicking: " · ticking live, withdrawable anytime",
+    streamCancelled: " · stream cancelled, vesting frozen",
+    streamMeta: "total {total} XLM · withdrawn {wd} XLM",
+    streamRate: "rate {r} XLM/sec", streamCancelMeta: "CANCELLED, refunded {r} XLM, vested frozen",
+    liveJson: "live JSON", streamUnavailable: "Streaming state unavailable: ",
+    automation: "Automation", agentH: "Agent mode", agentTag: "AI hires human",
+    agentD: "Every VaultWork action is one REST call, so an autonomous agent can lock escrow, verify proof-of-funds, check delivery and release payment with zero human clicks. Run it yourself:",
+    agentLoading: "Loading last recorded agent run…",
+    agentMeta: "last recorded run {date}: agent locked {amount} {asset} in escrow {esc}…",
+    receiptDigest: "receipt digest", agentUnavailable: "Agent run unavailable: ",
+    fxH: "What the freelancer actually receives", fxTag: "live rate",
+    fxD: "Path payments convert XLM to USDC on Stellar itself. Live quote from Horizon mainnet path finding (read-only — the escrow demo runs on testnet):",
+    fxAmountL: "Amount (XLM)", quoteB: "Quote", quoting: "Quoting…",
+    fxIdr: "for Indonesian freelancers", fxUnavailable: "Quote unavailable: ",
+    palPh: "Type a command or search…", palNav: "navigate", palRun: "run", palClose: "close",
+    palEmpty: "No commands match",
+    cmdAccounts: "Create 3 demo accounts", cmdLock: "Lock escrow", cmdFx: "Quote live FX rate",
+    cmdCopy: "Copy proof-of-funds link", cmdWallet: "Connect Freighter wallet",
+    cmdApproval: "Approval mode · 2-of-3 multisig", cmdTimelock: "Time-lock mode · claimable balance",
+    cmdLang: "Toggle language EN / ID",
+    cmdGoEscrow: "Go to Escrow", cmdGoContract: "Go to Soroban contract",
+    cmdGoStream: "Go to Streaming milestones", cmdGoAgent: "Go to Agent mode",
+    cmdGoFx: "Go to Live FX", cmdGoActivity: "Go to Activity log",
+    grpAction: "Action", grpMode: "Mode", grpNavigate: "Navigate",
+    escrowAccount: "escrow account", balanceId: "balance",
+    clientL: "client", freelancerL: "freelancer", arbiterL: "arbiter",
   },
   id: {
+    title: "VaultWork — escrow yang melindungi freelancer",
+    searchB: "Cari…", workspace: "Workspace",
+    navEscrow: "Escrow", navContract: "Kontrak", navStreaming: "Streaming",
+    navAgent: "Agent", navFx: "Kurs Live", navActivity: "Aktivitas",
+    sideFoot: "Demo Stellar testnet — bukan uang asli · 4 mode escrow",
+    eyebrow: "Live di Stellar testnet",
+    h1: "Escrow yang melindungi <em>freelancer</em>",
     tag: "Klien mengunci uang di Stellar di awal — freelancer lihat uangnya nyata sebelum mulai, dan tidak ada yang bisa mengambilnya sendirian.",
     badge: "Demo Stellar testnet — bukan uang asli",
     s1: "Klien mengunci bayaran di escrow", s2: "Freelancer mulai kerja, uang terbukti ada",
     s3: "Klien approve → cairkan bersama (2-of-3)", s4: "Sengketa? Arbiter + satu pihak memutuskan",
+    modes4: "4 mode", forCommands: "buat perintah",
     modeA: "Mode approval · multisig 2-of-3", modeAd: "Cair lebih awal saat di-approve, bayar per milestone, ada arbiter buat sengketa. Tidak ada yang bisa gerakkan uang sendirian.",
     modeT: "Mode time-lock · claimable balance", modeTd: "Bayaran terbuka otomatis di tanggal milestone. Klien ambil balik kalau freelancer kabur.",
     accountsH: "1 · Akun demo", accountsD: "Buat akun klien, freelancer, dan arbiter, didanai Friendbot dengan XLM testnet + USDC test.",
-    accountsB: "Buat 3 akun",
+    accountsB: "Buat 3 akun", creating: "Membuat akun di Stellar testnet… ~10 dtk",
+    creatingLog: "Membuat 3 akun testnet…",
     lockH: "2 · Kunci escrow", amountL: "Jumlah", assetL: "Aset",
     unlockL: "Terbuka dalam (detik)", windowL: "Jendela claim (detik)", lockB: "Kunci escrow di Stellar",
-    releaseH: "3 · Approve & cairkan", releaseD: "Pencairan butuh tanda tangan klien + freelancer bersama. Refund butuh klien + arbiter. Coba cairkan sendirian — Stellar menolaknya.",
+    locking: "Mengunci di Stellar…",
+    releaseH: "3 · Approve & cairkan", releaseD: "Pencairan dan refund memakai ukuran milestone di bawah. Pencairan butuh tanda tangan klien + freelancer bersama; refund butuh klien + arbiter. Coba cairkan sendirian — Stellar menolaknya.",
     milestoneL: "Ukuran milestone", releaseB: "Approve + cairkan ke freelancer",
     refundB: "Refund ke klien (klien + arbiter)", soloB: "Coba ambil sendirian (klien saja)",
     claimH: "3 · Claim atau ambil balik", claimD: "Setelah terbuka, freelancer claim di dalam jendela. Kalau jendela tutup tanpa claim, hanya klien yang bisa ambil balik. Coba kepagian — Stellar menolaknya.",
@@ -497,157 +574,301 @@ const T = {
     remaining: "masih di escrow",
     walletB: "Hubungkan wallet Freighter", walletNone: "Freighter tidak terdeteksi — pasang ekstensi Freighter buat tanda tangan pakai wallet sendiri. Akun demo tetap jalan.",
     walletOn: "Terhubung", walletNet: "Pindah Freighter ke Testnet buat tanda tangan.",
+    walletBad: "Wallet tidak mengembalikan alamat yang valid.",
     walletReleaseB: "Co-sign cairkan pakai Freighter (klien) + freelancer",
     walletClaimB: "Claim pakai Freighter (wallet terhubung yang tanda tangan)",
     proofH: "Bukti dana — bagikan link ini", copyB: "Salin link bukti",
+    copied: "Link bukti tersalin.", copyFail: "Gagal menyalin — link-nya ada di kartu bukti.",
+    noProof: "Kunci escrow dulu — baru link buktinya bisa disalin.",
     receiptH: "Receipt reputasi", dlB: "Unduh receipt JSON",
     proofLocked: "terkunci di escrow sekarang", shareIt: "Kirim link ini ke pihak lawan — membuktikan dana terkunci, live dari Horizon.",
+    proofSettled: "Escrow ini sudah selesai — tidak ada dana terkunci lagi.",
+    proofNotEscrow: "Akun itu bukan escrow VaultWork.",
+    invalidAmount: "Isi jumlah yang valid (di atas 0, maks 1.000.000, maks 7 desimal).",
+    invalidTiming: "Terbuka minimal 1 detik dan jendela claim minimal 10 detik.",
+    needAccounts: "Buat akun demo dulu.",
+    onchain: "On-chain", contractH: "Mode kontrak Soroban", liveTestnet: "live · testnet",
+    contractLoading: "Memuat state kontrak escrow yang ter-deploy…",
+    contractBody: "Kontrak escrow Soroban asli memegang {total} untuk gig {n} milestone — {ms}. Pencairan ganda ditolak on-chain. Source + test ada di contracts/escrow.",
+    milestone: "milestone", mReleased: "cair ✔", mRefunded: "di-refund", mLocked: "terkunci",
+    contractUnavailable: "State kontrak tidak tersedia: ",
+    streamH: "Streaming milestone", vestingTag: "vesting per detik",
+    streamD: "Kontrak escrow streaming membayar freelancer terus-menerus — dana vesting linear tiap detik, bisa ditarik kapan saja. Klien bisa membatalkan, tapi hanya sisa yang <b>belum vesting</b> yang kembali. Lihat angkanya jalan:",
+    streamLoading: "Memuat state kontrak streaming…",
+    vestedUnit: "XLM vesting",
+    streamSub: "vesting dari {total} XLM · bisa ditarik sekarang {w} XLM",
+    streamTicking: " · jalan live, bisa ditarik kapan saja",
+    streamCancelled: " · stream dibatalkan, vesting beku",
+    streamMeta: "total {total} XLM · sudah ditarik {wd} XLM",
+    streamRate: "laju {r} XLM/dtk", streamCancelMeta: "DIBATALKAN, refund {r} XLM, vesting beku",
+    liveJson: "JSON live", streamUnavailable: "State streaming tidak tersedia: ",
+    automation: "Otomatisasi", agentH: "Mode agent", agentTag: "AI nge-hire manusia",
+    agentD: "Semua aksi VaultWork cukup satu REST call, jadi agent otonom bisa mengunci escrow, verifikasi bukti dana, cek hasil kerja, dan mencairkan bayaran tanpa klik manusia. Coba sendiri:",
+    agentLoading: "Memuat run agent terakhir yang tercatat…",
+    agentMeta: "run terakhir tercatat {date}: agent mengunci {amount} {asset} di escrow {esc}…",
+    receiptDigest: "digest receipt", agentUnavailable: "Run agent tidak tersedia: ",
+    fxH: "Yang benar-benar diterima freelancer", fxTag: "kurs live",
+    fxD: "Path payment menukar XLM ke USDC di Stellar sendiri. Quote live dari path finding Horizon mainnet (read-only — demo escrow jalan di testnet):",
+    fxAmountL: "Jumlah (XLM)", quoteB: "Quote", quoting: "Meng-quote…",
+    fxIdr: "buat freelancer Indonesia", fxUnavailable: "Quote tidak tersedia: ",
+    palPh: "Ketik perintah atau cari…", palNav: "navigasi", palRun: "jalankan", palClose: "tutup",
+    palEmpty: "Tidak ada perintah yang cocok",
+    cmdAccounts: "Buat 3 akun demo", cmdLock: "Kunci escrow", cmdFx: "Quote kurs live",
+    cmdCopy: "Salin link bukti dana", cmdWallet: "Hubungkan wallet Freighter",
+    cmdApproval: "Mode approval · multisig 2-of-3", cmdTimelock: "Mode time-lock · claimable balance",
+    cmdLang: "Ganti bahasa EN / ID",
+    cmdGoEscrow: "Ke Escrow", cmdGoContract: "Ke kontrak Soroban",
+    cmdGoStream: "Ke streaming milestone", cmdGoAgent: "Ke mode agent",
+    cmdGoFx: "Ke kurs live", cmdGoActivity: "Ke log aktivitas",
+    grpAction: "Aksi", grpMode: "Mode", grpNavigate: "Navigasi",
+    escrowAccount: "akun escrow", balanceId: "balance",
+    clientL: "klien", freelancerL: "freelancer", arbiterL: "arbiter",
   },
 };
 let lang = "en", mode = "approval";
-let client, freelancer, arbiter, escrow, usdcAsset, releasedTotal = 0;
+let client, freelancer, arbiter, escrow = null, usdcAsset;
+let busy = false, walletAddress = null, walletTestnet = false;
+let lastReceipt = null, proofUrl = null, proofData = null, proofSeq = 0, receiptSeq = 0;
+let contractData = null, streamState = null, agentData = null, fxData = null, fxSeq = 0;
+let crumbKey = "navEscrow";
 const $ = id => document.getElementById(id);
-const t = k => T[lang][k];
+const t = k => T[lang][k] ?? T.en[k] ?? k;
+const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? "");
 const explorer = h => `https://stellar.expert/explorer/testnet/tx/${h}`;
-function applyLang() {
-  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
-  $("langEn").classList.toggle("on", lang === "en");
-  $("langId").classList.toggle("on", lang === "id");
-  $("modeDesc").textContent = t(mode === "approval" ? "modeAd" : "modeTd");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (!/Mac|iPhone|iPad/.test(navigator.platform)) {
+  document.querySelectorAll(".kbdHint").forEach(el => el.textContent = "Ctrl K");
 }
-$("langEn").onclick = () => { lang = "en"; applyLang(); };
-$("langId").onclick = () => { lang = "id"; applyLang(); };
+
+function toast(msg, bad = false) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.className = "toast show" + (bad ? " bad" : "");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 4200);
+}
+function log(msg, cls = "", txHash = null) {
+  const p = document.createElement("p");
+  p.className = (cls + " new").trim();
+  p.appendChild(document.createTextNode(msg));
+  if (txHash) {
+    p.appendChild(document.createTextNode(" — "));
+    const a = document.createElement("a");
+    a.target = "_blank"; a.rel = "noopener"; a.href = explorer(txHash);
+    a.textContent = `tx ${txHash.slice(0, 12)}…`;
+    p.appendChild(a);
+  }
+  $("log").appendChild(p);
+  $("logCount").textContent = $("log").children.length;
+  if (cls === "bad") toast(msg, true);
+}
+async function api(path, body) {
+  const r = await fetch(path, { method: body ? "POST" : "GET",
+    headers: { "content-type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(90_000) });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof data.error === "string" ? data.error : `HTTP ${r.status}`);
+  return data;
+}
+const toStroops = amount => {
+  const [w, f = ""] = String(amount).trim().split(".");
+  return Number(w) * 1e7 + Number((f + "0000000").slice(0, 7));
+};
+const fromStroops = s => {
+  const w = Math.floor(s / 1e7), f = String(s % 1e7).padStart(7, "0").replace(/0+$/, "");
+  return f ? `${w}.${f}` : `${w}`;
+};
+const validAmount = v => /^\d+(\.\d{1,7})?$/.test(String(v).trim())
+  && Number(v) > 0 && Number(v) <= 1_000_000;
+
+function refreshButtons() {
+  const live = escrow && !escrow.settled;
+  $("mkAccounts").disabled = busy;
+  $("mkEscrow").disabled = busy || !client;
+  const appr = live && escrow.mode === "approval" && escrow.remainingStroops > 0;
+  $("release").disabled = $("refund").disabled = $("solo").disabled = busy || !appr;
+  $("walletRelease").disabled = busy || !appr || !walletAddress || !walletTestnet;
+  const tl = live && escrow.mode === "timelock";
+  $("claim").disabled = $("reclaim").disabled = busy || !tl;
+  $("walletClaim").disabled = busy || !tl || !walletAddress || !walletTestnet;
+  $("fxBtn").disabled = busy;
+}
+async function withBusy(fn) {
+  if (busy) return;
+  busy = true; refreshButtons();
+  try { await fn(); } finally { busy = false; refreshButtons(); }
+}
 function setMode(m) {
   mode = m;
   $("modeDesc").textContent = t(m === "approval" ? "modeAd" : "modeTd");
   $("tabApproval").classList.toggle("on", m === "approval");
   $("tabTimelock").classList.toggle("on", m === "timelock");
+  $("tabApproval").setAttribute("aria-selected", m === "approval");
+  $("tabTimelock").setAttribute("aria-selected", m === "timelock");
   $("approvalCard").style.display = m === "approval" ? "" : "none";
   $("timelockCard").style.display = m === "timelock" ? "" : "none";
   $("timelockFields").style.display = m === "timelock" ? "" : "none";
+  refreshButtons();
 }
 $("tabApproval").onclick = () => setMode("approval");
 $("tabTimelock").onclick = () => setMode("timelock");
-function log(msg, cls = "") {
-  const p = document.createElement("p"); p.className = (cls + " new").trim(); p.innerHTML = msg;
-  $("log").appendChild(p);
-  $("logCount").textContent = $("log").children.length;
-}
-async function api(path, body) {
-  const r = await fetch(path, { method: body ? "POST" : "GET",
-    headers: { "content-type": "application/json" },
-    body: body ? JSON.stringify(body) : undefined });
-  const data = await r.json();
-  if (!r.ok) throw new Error(data.error || r.status);
-  return data;
-}
-const txLink = h => `<a target="_blank" rel="noopener" href="${explorer(h)}">tx ${h.slice(0, 12)}…</a>`;
-function assetSpec() { return $("asset").value === "USDC" ? usdcAsset : "XLM"; }
-function showStatus(pct, text, done = false) {
+$("langEn").onclick = () => { lang = "en"; applyLang(); };
+$("langId").onclick = () => { lang = "id"; applyLang(); };
+
+function showStatus() {
+  if (!escrow) return;
+  const total = escrow.totalStroops;
+  const pct = total ? Math.min(100, (total - escrow.remainingStroops) / total * 100) : 100;
   $("statusCard").classList.add("show");
   $("statusBar").style.width = pct + "%";
-  $("statusText").textContent = text;
+  $("statusText").textContent =
+    `${fromStroops(Math.max(0, escrow.remainingStroops))} ${escrow.assetCode} ${t("remaining")}`;
   const pill = $("statusPill");
-  pill.textContent = done ? t("statusDone") : t("statusLocked");
-  pill.className = "pill " + (done ? "done" : "locked");
+  pill.textContent = escrow.settled ? t("statusDone") : t("statusLocked");
+  pill.className = "pill " + (escrow.settled ? "done" : "locked");
 }
-$("mkAccounts").onclick = async e => {
-  const btn = e.target, label = btn.textContent;
-  btn.disabled = true; btn.textContent = "Creating accounts on Stellar testnet… ~10s";
-  log("Creating 3 testnet accounts…", "ok");
+function clearEscrowUI() {
+  escrow = null; proofUrl = null; proofData = null; lastReceipt = null;
+  for (const id of ["statusCard", "proofCard", "receiptCard"]) $(id).classList.remove("show");
+  $("escrowInfo").textContent = "";
+  refreshButtons();
+}
+
+$("mkAccounts").onclick = () => withBusy(async () => {
+  const btn = $("mkAccounts");
+  btn.textContent = t("creating");
+  log(t("creatingLog"), "ok");
   try {
-    [client, freelancer, arbiter] = await Promise.all([
+    const [c, f, a] = await Promise.all([
       api("/api/accounts", {}), api("/api/accounts", {}), api("/api/accounts", {})]);
-    const f = await api("/api/faucet/usdc", { secret: client.secret, publicKey: client.publicKey, amount: "1000" });
-    usdcAsset = f.asset;
-    await api("/api/faucet/usdc", { secret: freelancer.secret, publicKey: freelancer.publicKey, amount: "1" });
+    const fc = await api("/api/faucet/usdc", { secret: c.secret, publicKey: c.publicKey, amount: "1000" });
+    await api("/api/faucet/usdc", { secret: f.secret, publicKey: f.publicKey, amount: "1" });
+    client = c; freelancer = f; arbiter = a; usdcAsset = fc.asset;
+    clearEscrowUI();
     $("accounts").textContent =
-      `client ${client.publicKey} · freelancer ${freelancer.publicKey} · arbiter ${arbiter.publicKey}`;
-    $("mkEscrow").disabled = false;
+      `${t("clientL")} ${c.publicKey} · ${t("freelancerL")} ${f.publicKey} · ${t("arbiterL")} ${a.publicKey}`;
     log(t("funded"), "ok");
   } catch (err) { log(err.message, "bad"); }
-  btn.disabled = false; btn.textContent = label;
-};
-$("mkEscrow").onclick = async e => {
-  e.target.disabled = true; releasedTotal = 0;
+  btn.textContent = t("accountsB");
+});
+
+$("mkEscrow").onclick = () => withBusy(async () => {
+  if (!client) { log(t("needAccounts"), "bad"); return; }
+  const amount = $("amount").value.trim();
+  if (!validAmount(amount)) { log(t("invalidAmount"), "bad"); toast(t("invalidAmount"), true); return; }
+  const assetCode = $("asset").value;
+  const assetSpec = assetCode === "USDC" ? usdcAsset : "XLM";
+  const btn = $("mkEscrow");
+  btn.textContent = t("locking");
   try {
     if (mode === "approval") {
-      escrow = await api("/api/escrows/multisig", {
+      const r = await api("/api/escrows/multisig", {
         clientSecret: client.secret, freelancer: freelancer.publicKey,
-        arbiter: arbiter.publicKey, amount: $("amount").value, asset: assetSpec() });
-      $("escrowInfo").textContent = `escrow account ${escrow.escrowAccount}`;
-      $("release").disabled = $("refund").disabled = $("solo").disabled = false; $("walletRelease").disabled = !walletAddress; showProof(escrow.sharePath);
-      log(`${t("lockedA")} ${txLink(escrow.setupTx)}`, "ok");
-      showStatus(0, `${$("amount").value} ${$("asset").value} ${t("remaining")}`);
+        arbiter: arbiter.publicKey, amount, asset: assetSpec });
+      escrow = { mode, escrowAccount: r.escrowAccount, amount, assetCode, assetSpec,
+        totalStroops: toStroops(amount), remainingStroops: toStroops(amount), settled: false };
+      $("escrowInfo").textContent = `${t("escrowAccount")} ${r.escrowAccount}`;
+      log(t("lockedA"), "ok", r.setupTx);
+      showProof(r.sharePath);
     } else {
-      escrow = await api("/api/escrows", {
+      const releaseIn = Number($("releaseIn").value), grace = Number($("grace").value);
+      if (!Number.isInteger(releaseIn) || releaseIn < 1
+          || !Number.isInteger(grace) || grace < 10) {
+        log(t("invalidTiming"), "bad"); toast(t("invalidTiming"), true); return;
+      }
+      const r = await api("/api/escrows", {
         clientSecret: client.secret, freelancer: freelancer.publicKey,
-        amount: $("amount").value, asset: assetSpec(),
-        releaseInSeconds: +$("releaseIn").value, graceSeconds: +$("grace").value });
-      $("escrowInfo").textContent = `balance ${escrow.balanceId}`;
-      $("claim").disabled = $("reclaim").disabled = false; $("walletClaim").disabled = !walletAddress; showProof(escrow.sharePath);
-      log(`${t("lockedT").replace("{t1}", new Date(escrow.releaseAt * 1000).toLocaleTimeString())
-        .replace("{t2}", new Date(escrow.reclaimAt * 1000).toLocaleTimeString())} ${txLink(escrow.txHash)}`, "ok");
-      showStatus(0, `${$("amount").value} ${$("asset").value} ${t("remaining")}`);
+        amount, asset: assetSpec, releaseInSeconds: releaseIn, graceSeconds: grace });
+      escrow = { mode, balanceId: r.balanceId, amount, assetCode, assetSpec,
+        totalStroops: toStroops(amount), remainingStroops: toStroops(amount), settled: false,
+        releaseAt: r.releaseAt, reclaimAt: r.reclaimAt };
+      $("escrowInfo").textContent = `${t("balanceId")} ${r.balanceId}`;
+      log(fill(t("lockedT"), {
+        t1: new Date(r.releaseAt * 1000).toLocaleTimeString(),
+        t2: new Date(r.reclaimAt * 1000).toLocaleTimeString() }), "ok", r.txHash);
+      showProof(r.sharePath);
     }
+    showStatus();
   } catch (err) { log(err.message, "bad"); }
-  e.target.disabled = false;
-};
+  btn.textContent = t("lockB");
+});
+$("amount").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !$("mkEscrow").disabled) $("mkEscrow").click();
+});
+
+function milestoneStroops() {
+  const pct = Number($("milestone").value);
+  const computed = Math.floor(escrow.totalStroops * pct / 100);
+  return Math.min(computed, escrow.remainingStroops);
+}
 async function settleApproval(kind) {
-  const total = Number($("amount").value);
-  const amount = kind === "solo" ? String(total)
-    : String(Math.round(total * Number($("milestone").value)) / 100);
+  if (!escrow || escrow.mode !== "approval") return;
+  const amountStroops = kind === "solo" ? escrow.remainingStroops : milestoneStroops();
+  if (amountStroops <= 0) return;
+  const amount = fromStroops(amountStroops);
   const signers = kind === "release" ? [client.secret, freelancer.secret]
     : kind === "refund" ? [client.secret, arbiter.secret] : [client.secret];
   const dest = kind === "release" ? freelancer.publicKey : client.publicKey;
-  try {
-    const r = await api(`/api/escrows/multisig/${escrow.escrowAccount}/release`, {
-      signerSecrets: signers, destination: dest, amount, asset: assetSpec() });
-    releasedTotal += Number(amount);
-    log(`${kind === "release" ? t("released") : t("refunded")} ${amount} ${$("asset").value} — ${txLink(r.txHash)}`, "ok"); showReceipt(r.txHash);
-    const pct = Math.min(100, releasedTotal / total * 100);
-    showStatus(pct, `${(total - releasedTotal).toFixed(2)} ${$("asset").value} ${t("remaining")}`, pct >= 100);
-  } catch (err) { log(`${t("rejected")}: ${err.message}`, "bad"); }
+  await withBusy(async () => {
+    try {
+      const r = await api(`/api/escrows/multisig/${encodeURIComponent(escrow.escrowAccount)}/release`, {
+        signerSecrets: signers, destination: dest, amount, asset: escrow.assetSpec });
+      escrow.remainingStroops -= amountStroops;
+      if (escrow.remainingStroops <= 0) { escrow.remainingStroops = 0; escrow.settled = true; }
+      log(`${kind === "release" ? t("released") : t("refunded")} ${amount} ${escrow.assetCode}`, "ok", r.txHash);
+      showStatus(); showReceipt(r.txHash); refreshProof();
+    } catch (err) { log(`${t("rejected")}: ${err.message}`, "bad"); }
+  });
 }
 $("release").onclick = () => settleApproval("release");
 $("refund").onclick = () => settleApproval("refund");
 $("solo").onclick = () => settleApproval("solo");
 async function settleTimelock(kind, secret) {
-  try {
-    const r = await api(`/api/escrows/${escrow.balanceId}/${kind}`, { secret });
-    log(`${kind === "claim" ? t("claimed") : t("reclaimed")} — ${txLink(r.txHash)}`, "ok"); showReceipt(r.txHash);
-    showStatus(100, `0 ${$("asset").value} ${t("remaining")}`, true);
-  } catch (err) { log(`${t("rejected")}: ${err.message}`, "bad"); }
+  if (!escrow || escrow.mode !== "timelock") return;
+  await withBusy(async () => {
+    try {
+      const r = await api(`/api/escrows/${encodeURIComponent(escrow.balanceId)}/${kind}`, { secret });
+      escrow.remainingStroops = 0; escrow.settled = true;
+      log(kind === "claim" ? t("claimed") : t("reclaimed"), "ok", r.txHash);
+      showStatus(); showReceipt(r.txHash); refreshProof();
+    } catch (err) { log(`${t("rejected")}: ${err.message}`, "bad"); }
+  });
 }
 $("claim").onclick = () => settleTimelock("claim", freelancer.secret);
 $("reclaim").onclick = () => settleTimelock("reclaim", client.secret);
 
-// --- v3: Freighter wallet, proof links, reputation receipts -----------
-let walletAddress = null, lastReceipt = null, proofUrl = null;
+// --- Freighter wallet, proof links, reputation receipts ---------------
 const freighter = () => window.freighterApi ?? null;
 async function refreshWalletBalances() {
   if (!walletAddress) return;
   try {
-    const a = await api(`/api/accounts/${walletAddress}`);
+    const a = await api(`/api/accounts/${encodeURIComponent(walletAddress)}`);
     const bals = (a.balances ?? []).map(b => `${b.balance} ${b.code}`).join(" · ") || "unfunded";
     $("walletInfo").textContent = `${t("walletOn")}: ${walletAddress} — ${bals}`;
   } catch { $("walletInfo").textContent = `${t("walletOn")}: ${walletAddress}`; }
 }
-$("connectWallet").onclick = async () => {
+$("connectWallet").onclick = () => withBusy(async () => {
   const f = freighter();
   if (!f) { log(t("walletNone"), "bad"); return; }
   try {
     const access = f.requestAccess ? await f.requestAccess() : { address: await f.getPublicKey() };
-    walletAddress = access.address ?? access.publicKey;
+    const addr = access.address ?? access.publicKey;
+    if (!/^G[A-Z2-7]{55}$/.test(addr ?? "")) { log(t("walletBad"), "bad"); return; }
+    walletAddress = addr;
+    walletTestnet = true;
     if (f.getNetwork) {
       const net = await f.getNetwork();
       const name = net.network ?? net;
-      if (String(name).toUpperCase() !== "TESTNET") log(t("walletNet"), "bad");
+      walletTestnet = String(name).toUpperCase() === "TESTNET";
+      if (!walletTestnet) log(t("walletNet"), "bad");
     }
+    $("connectWallet").textContent = `${t("walletOn")} · ${addr.slice(0, 6)}…${addr.slice(-4)}`;
     await refreshWalletBalances();
-    if (escrow) { $("walletRelease").disabled = false; $("walletClaim").disabled = false; }
   } catch (err) { log(err.message ?? String(err), "bad"); }
-};
+});
 async function freighterSign(xdrEnvelope) {
   const f = freighter();
   if (!f?.signTransaction) throw new Error(t("walletNone"));
@@ -655,226 +876,345 @@ async function freighterSign(xdrEnvelope) {
     networkPassphrase: "Test SDF Network ; September 2015", address: walletAddress });
   return signed.signedTxXdr ?? signed;
 }
-// Approval mode: connected wallet co-signs as one party, demo freelancer
-// secret adds the second signature server-side. In production the second
-// party signs in their own wallet; the XDR flow is identical.
-$("walletRelease").onclick = async () => {
+$("walletRelease").onclick = () => withBusy(async () => {
+  if (!escrow || escrow.mode !== "approval") return;
+  const amountStroops = milestoneStroops();
+  if (amountStroops <= 0) return;
+  const amount = fromStroops(amountStroops);
   try {
-    const total = Number($("amount").value);
-    const amount = String(Math.round(total * Number($("milestone").value)) / 100);
-    const built = await api(`/api/escrows/multisig/${escrow.escrowAccount}/release/build`,
-      { destination: freelancer.publicKey, amount, asset: assetSpec() });
+    const built = await api(`/api/escrows/multisig/${encodeURIComponent(escrow.escrowAccount)}/release/build`,
+      { destination: freelancer.publicKey, amount, asset: escrow.assetSpec });
     const signedXdr = await freighterSign(built.xdr);
     const r = await api("/api/tx/submit", { signedXdr, coSignerSecret: freelancer.secret });
-    releasedTotal += Number(amount);
-    log(`${t("released")} ${amount} ${$("asset").value} — ${txLink(r.txHash)}`, "ok");
-    const pct = Math.min(100, releasedTotal / total * 100);
-    showStatus(pct, `${(total - releasedTotal).toFixed(2)} ${$("asset").value} ${t("remaining")}`, pct >= 100);
-    showReceipt(r.txHash); refreshWalletBalances();
+    escrow.remainingStroops -= amountStroops;
+    if (escrow.remainingStroops <= 0) { escrow.remainingStroops = 0; escrow.settled = true; }
+    log(`${t("released")} ${amount} ${escrow.assetCode}`, "ok", r.txHash);
+    showStatus(); showReceipt(r.txHash); refreshProof(); refreshWalletBalances();
   } catch (err) { log(`${t("rejected")}: ${err.message}`, "bad"); }
-};
-// Time-lock mode: connected wallet claims as itself (must be a claimant).
-$("walletClaim").onclick = async () => {
+});
+$("walletClaim").onclick = () => withBusy(async () => {
+  if (!escrow || escrow.mode !== "timelock") return;
   try {
     const built = await api("/api/tx/claim/build", { source: walletAddress, balanceId: escrow.balanceId });
     const signedXdr = await freighterSign(built.xdr);
     const r = await api("/api/tx/submit", { signedXdr });
-    log(`${t("claimed")} — ${txLink(r.txHash)}`, "ok");
-    showStatus(100, `0 ${$("asset").value} ${t("remaining")}`, true);
-    showReceipt(r.txHash); refreshWalletBalances();
+    escrow.remainingStroops = 0; escrow.settled = true;
+    log(t("claimed"), "ok", r.txHash);
+    showStatus(); showReceipt(r.txHash); refreshProof(); refreshWalletBalances();
   } catch (err) { log(`${t("rejected")}: ${err.message}`, "bad"); }
-};
+});
+
+function renderProof() {
+  if (!proofData) return;
+  const p = proofData;
+  if (p.status === "not-an-escrow") {
+    $("proofBody").textContent = t("proofNotEscrow");
+  } else if (p.status === "settled" || p.status === "not-found") {
+    $("proofBody").textContent = t("proofSettled");
+  } else {
+    const locked = (p.locked ?? []).map(b => `${b.amount} ${b.asset}`).join(" · ") || "0";
+    $("proofBody").textContent = `${locked} ${t("proofLocked")} (${p.mode}). ${t("shareIt")}`;
+  }
+  $("proofMeta").textContent = proofUrl ?? "";
+  $("proofCard").classList.add("show");
+}
 async function showProof(sharePath) {
   if (!sharePath) return;
-  proofUrl = location.origin + sharePath;
-  const id = new URLSearchParams(sharePath.split("?")[1]).get("escrow");
+  const id = new URLSearchParams(sharePath.split("?")[1] ?? "").get("escrow");
+  if (!id) return;
+  const seq = ++proofSeq;
   try {
     const p = await api(`/api/proof/${encodeURIComponent(id)}`);
-    const locked = (p.locked ?? []).map(b =>
-      `${b.amount ?? b.balance} ${typeof b.asset === "string" ? b.asset : b.code}`).join(" · ");
-    $("proofBody").textContent = `${locked || "0"} ${t("proofLocked")} (${p.mode}, ${p.status}). ${p.rule ?? ""} ${t("shareIt")}`;
-    $("proofMeta").textContent = proofUrl;
-    $("proofCard").classList.add("show");
-  } catch (err) { log(err.message, "bad"); }
+    if (seq !== proofSeq) return;
+    proofData = p;
+    proofUrl = location.origin + sharePath;
+    renderProof();
+  } catch (err) { if (seq === proofSeq) log(err.message, "bad"); }
+}
+function refreshProof() {
+  if (proofUrl) showProof(proofUrl.slice(location.origin.length));
 }
 $("copyProof").onclick = async () => {
-  if (proofUrl && navigator.clipboard) await navigator.clipboard.writeText(proofUrl);
-  log(proofUrl ?? "", "ok");
-};
-async function showReceipt(txHash) {
+  if (!proofUrl) { toast(t("noProof"), true); log(t("noProof"), "bad"); return; }
   try {
-    const { receipt } = await api(`/api/receipt/${txHash}`);
+    await navigator.clipboard.writeText(proofUrl);
+    toast(t("copied")); log(t("copied"), "ok");
+  } catch { toast(t("copyFail"), true); log(proofUrl, "ok"); }
+};
+function renderReceipt() {
+  if (!lastReceipt) return;
+  const r = lastReceipt;
+  $("receiptBody").textContent =
+    r.payments.map(p => `${p.amount ?? ""} ${p.asset} → ${p.to ?? ""}`).join(" · ") || r.memo || "";
+  $("receiptMeta").innerHTML =
+    `tx <a target="_blank" rel="noopener" href="${esc(r.explorer)}">${esc(r.txHash.slice(0, 16))}…</a>` +
+    ` · ledger ${esc(r.ledger)} · digest ${esc(r.digest.slice(0, 16))}…`;
+  $("receiptCard").classList.add("show");
+}
+async function showReceipt(txHash) {
+  const seq = ++receiptSeq;
+  try {
+    const { receipt } = await api(`/api/receipt/${encodeURIComponent(txHash)}`);
+    if (seq !== receiptSeq) return;
     lastReceipt = receipt;
-    const pay = receipt.payments.map(p => `${p.amount ?? ""} ${p.asset} → ${p.to ?? ""}`).join(" · ");
-    $("receiptBody").textContent = pay || receipt.memo || "";
-    $("receiptMeta").innerHTML =
-      `tx <a target="_blank" rel="noopener" href="${receipt.explorer}">${receipt.txHash.slice(0, 16)}…</a> · ledger ${receipt.ledger} · digest ${receipt.digest.slice(0, 16)}…`;
-    $("receiptCard").classList.add("show");
+    renderReceipt();
   } catch { /* receipt is best-effort UI; tx link already logged */ }
 }
 $("dlReceipt").onclick = () => {
   if (!lastReceipt) return;
   const blob = new Blob([JSON.stringify(lastReceipt, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob); a.download = "vaultwork-receipt.json"; a.click();
+  a.href = URL.createObjectURL(blob);
+  a.download = "vaultwork-receipt.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
-// Opened via a shareable proof link: load live status immediately.
 const sharedEscrow = new URLSearchParams(location.search).get("escrow");
 if (sharedEscrow) showProof(`/?escrow=${encodeURIComponent(sharedEscrow)}`);
 
-applyLang();
-log(t("logStart"));
-
-// Soroban contract card: live state of the deployed escrow contract.
-fetch("/api/contract").then(r => r.json()).then(c => {
-  if (c.error) throw new Error(c.error);
-  const xlm = v => (Number(v) / 1e7).toLocaleString() + " XLM";
+// --- Soroban contract card --------------------------------------------
+const stroopsFmt = v => fromStroops(Number(v));
+function renderContract() {
+  if (!contractData) { $("contractBody").textContent = t("contractLoading"); return; }
+  const c = contractData;
   const ms = c.milestones.map((m, i) =>
-    `milestone ${i + 1}: ${xlm(m.amount)} ${m.released ? "released ✔" : m.refunded ? "refunded" : "locked"}`).join(" · ");
-  $("contractBody").textContent =
-    `A real Soroban escrow contract holds ${xlm(c.totalAmount)} for a 3-milestone gig — ${ms}. ` +
-    `Double-release is rejected on-chain. Source + tests in contracts/escrow.`;
+    `${t("milestone")} ${i + 1}: ${stroopsFmt(m.amount)} XLM ${m.released ? t("mReleased") : m.refunded ? t("mRefunded") : t("mLocked")}`).join(" · ");
+  $("contractBody").textContent = fill(t("contractBody"),
+    { total: stroopsFmt(c.totalAmount) + " XLM", n: c.milestones.length, ms });
   $("contractMeta").innerHTML =
-    `contract <a target="_blank" rel="noopener" href="${c.explorer}">${c.contractId.slice(0, 12)}…</a>`;
-}).catch(e => { $("contractBody").textContent = "Contract state unavailable: " + e.message; });
+    `contract <a target="_blank" rel="noopener" href="${esc(c.explorer)}">${esc(c.contractId.slice(0, 12))}…</a>`;
+}
+api("/api/contract").then(c => { contractData = c; renderContract(); })
+  .catch(e => { $("contractBody").textContent = t("contractUnavailable") + e.message; });
 
-// --- v5: streaming counter, agent run, live FX quote ------------------
-let streamState = null;
+// --- Streaming counter, agent run, live FX quote ----------------------
 async function loadStream() {
   try {
-    const r = await fetch("/api/stream"); const c = await r.json();
-    if (c.error) throw new Error(c.error);
-    streamState = c;
-    $("streamMeta").innerHTML =
-      `contract <a target="_blank" rel="noopener" href="${c.explorer}">${c.contractId.slice(0, 12)}…</a>` +
-      ` · total ${c.total} XLM · withdrawn ${c.withdrawn} XLM` +
-      (c.cancelled ? ` · CANCELLED, refunded ${c.refunded} XLM, vested frozen` : ` · rate ${c.ratePerSecond.toFixed(7)} XLM/sec`) +
-      ` · <a target="_blank" rel="noopener" href="/api/stream">live JSON</a>`;
-  } catch (e) { $("streamMeta").textContent = "Streaming state unavailable: " + e.message; }
+    streamState = await api("/api/stream");
+    renderStreamMeta(); tickStream();
+  } catch (e) { $("streamMeta").textContent = t("streamUnavailable") + e.message; }
+}
+function renderStreamMeta() {
+  const c = streamState; if (!c) { $("streamMeta").textContent = t("streamLoading"); return; }
+  $("streamMeta").innerHTML =
+    `contract <a target="_blank" rel="noopener" href="${esc(c.explorer)}">${esc(c.contractId.slice(0, 12))}…</a>` +
+    ` · ${esc(fill(t("streamMeta"), { total: c.total, wd: c.withdrawn }))}` +
+    (c.cancelled
+      ? ` · ${esc(fill(t("streamCancelMeta"), { r: c.refunded }))}`
+      : ` · ${esc(fill(t("streamRate"), { r: Number(c.ratePerSecond).toFixed(7) }))}`) +
+    ` · <a target="_blank" rel="noopener" href="/api/stream">${esc(t("liveJson"))}</a>`;
 }
 function tickStream() {
-  const c = streamState; if (!c) return;
+  const c = streamState; if (!c || document.hidden) return;
   const total = Number(c.total), withdrawn = Number(c.withdrawn);
   let vested;
   if (c.cancelled) vested = Number(c.vested);
   else {
     const now = Date.now() / 1000;
-    const frac = Math.min(1, Math.max(0, (now - c.startTime) / (c.endTime - c.startTime)));
+    const span = c.endTime - c.startTime;
+    const frac = span > 0 ? Math.min(1, Math.max(0, (now - c.startTime) / span)) : 1;
     vested = total * frac;
   }
-  $("streamVested").innerHTML = vested.toFixed(7) + ' <span class="unit">XLM vested</span>';
+  if (!Number.isFinite(vested)) return;
+  const withdrawable = Math.max(0, vested - withdrawn);
+  $("streamVested").innerHTML =
+    `${vested.toFixed(7)} <span class="unit">${esc(t("vestedUnit"))}</span>`;
   $("streamSub").textContent =
-    `vested of ${c.total} XLM · withdrawable now ${(vested - withdrawn).toFixed(7)} XLM` +
-    (c.cancelled ? " · stream cancelled, vesting frozen" : " · ticking live, withdrawable anytime");
-  $("streamBar").style.width = (total ? vested / total * 100 : 0) + "%";
+    fill(t("streamSub"), { total: c.total, w: withdrawable.toFixed(7) }) +
+    (c.cancelled ? t("streamCancelled") : t("streamTicking"));
+  $("streamBar").style.width = (total ? Math.min(100, vested / total * 100) : 0) + "%";
 }
-loadStream().then(() => { tickStream(); setInterval(tickStream, 100); });
+loadStream();
+setInterval(tickStream, 100);
 setInterval(loadStream, 30000);
 
-fetch("/api/agent/last").then(r => r.json()).then(a => {
+function renderAgent() {
+  if (!agentData) { $("agentMeta").textContent = t("agentLoading"); return; }
+  const a = agentData;
   if (!a.recorded) { $("agentMeta").textContent = a.note ?? ""; return; }
   $("agentMeta").innerHTML =
-    `last recorded run ${a.date}: agent locked ${a.amount} ${a.asset} in escrow ${a.escrowAccount.slice(0, 12)}…` +
-    ` · setup <a target="_blank" rel="noopener" href="${explorer(a.setupTx)}">tx ${a.setupTx.slice(0, 12)}…</a>` +
-    ` · release <a target="_blank" rel="noopener" href="${explorer(a.releaseTx)}">tx ${a.releaseTx.slice(0, 12)}…</a>` +
-    ` · receipt digest ${a.receiptDigest.slice(0, 16)}…`;
-}).catch(e => { $("agentMeta").textContent = "Agent run unavailable: " + e.message; });
+    `${esc(fill(t("agentMeta"), { date: a.date, amount: a.amount, asset: a.asset, esc: a.escrowAccount.slice(0, 12) }))}` +
+    ` · setup <a target="_blank" rel="noopener" href="${explorer(a.setupTx)}">tx ${esc(a.setupTx.slice(0, 12))}…</a>` +
+    ` · release <a target="_blank" rel="noopener" href="${explorer(a.releaseTx)}">tx ${esc(a.releaseTx.slice(0, 12))}…</a>` +
+    ` · ${esc(t("receiptDigest"))} ${esc(a.receiptDigest.slice(0, 16))}…`;
+}
+api("/api/agent/last").then(a => { agentData = a; renderAgent(); })
+  .catch(e => { $("agentMeta").textContent = t("agentUnavailable") + e.message; });
 
-async function loadFx() {
-  const amount = $("fxAmount").value || "100";
-  $("fxMain").textContent = "Quoting…";
-  try {
-    const r = await fetch(`/api/fx?amount=${encodeURIComponent(amount)}`); const q = await r.json();
-    if (q.error) throw new Error(q.error);
+function renderFx(animate = false) {
+  const q = fxData; if (!q) return;
+  const idr = q.idrEstimate
+    ? ` <span class="idr">≈ Rp${q.idrEstimate.toLocaleString("id-ID")} ${esc(t("fxIdr"))}</span>` : "";
+  const render = v => {
+    $("fxMain").innerHTML =
+      `${esc(q.amountXlm)} <span class="unit">XLM ≈</span> ${v.toFixed(4)} <span class="unit">USDC</span>` + idr;
+  };
+  if (!animate || reducedMotion) { render(Number(q.usdc)); }
+  else {
     const target = Number(q.usdc), t0 = performance.now();
-    const idr = q.idrEstimate ? ` <span class="idr">≈ Rp${q.idrEstimate.toLocaleString("id-ID")} for Indonesian freelancers</span>` : "";
     const step = now => {
       const k = Math.min(1, (now - t0) / 650), e = 1 - Math.pow(1 - k, 3);
-      $("fxMain").innerHTML = `${q.amountXlm} <span class="unit">XLM ≈</span> ${(target * e).toFixed(4)} <span class="unit">USDC</span>` + (k >= 1 ? idr : "");
+      render(target * e);
       if (k < 1) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
-    $("fxMeta").textContent =
-      `1 XLM ≈ ${q.usdcPerXlm} USDC` +
-      (q.idrPerXlm ? ` ≈ Rp${q.idrPerXlm.toLocaleString("id-ID")}` : "") +
-      ` · ${q.source}` + (q.idrDate ? ` · IDR rate ${q.idrDate}` : "");
-  } catch (e) { $("fxMain").textContent = "Quote unavailable: " + e.message; }
+  }
+  $("fxMeta").textContent =
+    `1 XLM ≈ ${q.usdcPerXlm} USDC` +
+    (q.idrPerXlm ? ` ≈ Rp${q.idrPerXlm.toLocaleString("id-ID")}` : "") +
+    ` · ${q.source}` + (q.idrDate ? ` · IDR ${q.idrDate}` : "");
+}
+async function loadFx() {
+  const amount = $("fxAmount").value.trim();
+  if (!validAmount(amount) || Number(amount) < 1) {
+    $("fxMain").textContent = t("fxUnavailable") + t("invalidAmount");
+    $("fxMeta").textContent = "";
+    return;
+  }
+  const seq = ++fxSeq;
+  $("fxMain").textContent = t("quoting");
+  try {
+    const q = await api(`/api/fx?amount=${encodeURIComponent(amount)}`);
+    if (seq !== fxSeq) return;
+    fxData = q;
+    renderFx(true);
+  } catch (e) {
+    if (seq !== fxSeq) return;
+    fxData = null;
+    $("fxMain").textContent = t("fxUnavailable") + e.message;
+    $("fxMeta").textContent = "";
+  }
 }
 $("fxBtn").onclick = loadFx;
+$("fxAmount").addEventListener("keydown", e => { if (e.key === "Enter") loadFx(); });
 loadFx();
 
-// --- v6: command palette, scrollspy, reveal (Linear-style craft) -----
-const go = id => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-const COMMANDS = [
-  { label: "Create 3 demo accounts", grp: "Action", run: () => { go("sec-escrow"); if (!$("mkAccounts").disabled) $("mkAccounts").click(); } },
-  { label: "Lock escrow", grp: "Action", run: () => { go("sec-escrow"); $("amount").focus(); } },
-  { label: "Quote live FX rate", grp: "Action", run: () => { go("fxCard"); loadFx(); } },
-  { label: "Copy proof-of-funds link", grp: "Action", run: () => $("copyProof").click() },
-  { label: "Connect Freighter wallet", grp: "Action", run: () => $("connectWallet").click() },
-  { label: "Approval mode · 2-of-3 multisig", grp: "Mode", run: () => { setMode("approval"); go("sec-escrow"); } },
-  { label: "Time-lock mode · claimable balance", grp: "Mode", run: () => { setMode("timelock"); go("sec-escrow"); } },
-  { label: "Toggle language EN / ID", grp: "Action", run: () => { lang = lang === "en" ? "id" : "en"; applyLang(); } },
-  { label: "Go to Escrow", grp: "Navigate", run: () => go("sec-escrow") },
-  { label: "Go to Soroban contract", grp: "Navigate", run: () => go("contractCard") },
-  { label: "Go to Streaming milestones", grp: "Navigate", run: () => go("streamCard") },
-  { label: "Go to Agent mode", grp: "Navigate", run: () => go("agentCard") },
-  { label: "Go to Live FX", grp: "Navigate", run: () => go("fxCard") },
-  { label: "Go to Activity log", grp: "Navigate", run: () => go("sec-activity") },
-];
-let palSel = 0, palItems = COMMANDS;
+// --- i18n --------------------------------------------------------------
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.title = t("title");
+  document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll("[data-i18n-html]").forEach(el => el.innerHTML = t(el.dataset.i18nHtml));
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => el.placeholder = t(el.dataset.i18nPh));
+  $("langEn").classList.toggle("on", lang === "en");
+  $("langId").classList.toggle("on", lang === "id");
+  $("langEn").setAttribute("aria-pressed", lang === "en");
+  $("langId").setAttribute("aria-pressed", lang === "id");
+  $("crumbSec").textContent = t(crumbKey);
+  if (!walletAddress) $("connectWallet").textContent = t("walletB");
+  else $("connectWallet").textContent =
+    `${t("walletOn")} · ${walletAddress.slice(0, 6)}…${walletAddress.slice(-4)}`;
+  setMode(mode);
+  showStatus(); renderProof(); renderReceipt();
+  renderContract(); renderStreamMeta(); tickStream(); renderAgent(); renderFx();
+  if (walletAddress) refreshWalletBalances();
+  if ($("paletteWrap").classList.contains("open")) renderPalette();
+}
+applyLang();
+log(t("logStart"));
+refreshButtons();
+
+// --- Command palette, scrollspy, reveal --------------------------------
+const go = id => document.getElementById(id)?.scrollIntoView(
+  { behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+function commands() {
+  return [
+    { label: t("cmdAccounts"), grp: t("grpAction"), run: () => { go("sec-escrow"); if (!$("mkAccounts").disabled) $("mkAccounts").click(); } },
+    { label: t("cmdLock"), grp: t("grpAction"), run: () => { go("sec-escrow"); (client ? $("amount") : $("mkAccounts")).focus(); } },
+    { label: t("cmdFx"), grp: t("grpAction"), run: () => { go("fxCard"); loadFx(); } },
+    { label: t("cmdCopy"), grp: t("grpAction"), run: () => $("copyProof").click() },
+    { label: t("cmdWallet"), grp: t("grpAction"), run: () => $("connectWallet").click() },
+    { label: t("cmdApproval"), grp: t("grpMode"), run: () => { setMode("approval"); go("sec-escrow"); } },
+    { label: t("cmdTimelock"), grp: t("grpMode"), run: () => { setMode("timelock"); go("sec-escrow"); } },
+    { label: t("cmdLang"), grp: t("grpAction"), run: () => { lang = lang === "en" ? "id" : "en"; applyLang(); } },
+    { label: t("cmdGoEscrow"), grp: t("grpNavigate"), run: () => go("sec-escrow") },
+    { label: t("cmdGoContract"), grp: t("grpNavigate"), run: () => go("contractCard") },
+    { label: t("cmdGoStream"), grp: t("grpNavigate"), run: () => go("streamCard") },
+    { label: t("cmdGoAgent"), grp: t("grpNavigate"), run: () => go("agentCard") },
+    { label: t("cmdGoFx"), grp: t("grpNavigate"), run: () => go("fxCard") },
+    { label: t("cmdGoActivity"), grp: t("grpNavigate"), run: () => go("sec-activity") },
+  ];
+}
+let palSel = 0, palItems = [], palReturnFocus = null, palMouseMoved = false;
 function renderPalette() {
   const q = $("paletteInput").value.trim().toLowerCase();
-  palItems = COMMANDS.filter(c => c.label.toLowerCase().includes(q));
+  palItems = commands().filter(c =>
+    c.label.toLowerCase().includes(q) || c.grp.toLowerCase().includes(q));
   palSel = Math.min(palSel, Math.max(0, palItems.length - 1));
   $("paletteList").innerHTML = palItems.length
-    ? palItems.map((c, i) => `<div class="pal-item${i === palSel ? " sel" : ""}" data-i="${i}">${c.label}<span class="grp">${c.grp}</span></div>`).join("")
-    : `<div class="pal-empty">No commands match</div>`;
+    ? palItems.map((c, i) =>
+      `<div class="pal-item${i === palSel ? " sel" : ""}" data-i="${i}" role="option" aria-selected="${i === palSel}">${esc(c.label)}<span class="grp">${esc(c.grp)}</span></div>`).join("")
+    : `<div class="pal-empty">${esc(t("palEmpty"))}</div>`;
   document.querySelectorAll(".pal-item").forEach(el => {
-    el.onmouseenter = () => {
+    el.onmousemove = () => {
+      if (!palMouseMoved) { palMouseMoved = true; return; }
       palSel = +el.dataset.i;
-      document.querySelectorAll(".pal-item").forEach(x =>
-        x.classList.toggle("sel", +x.dataset.i === palSel));
+      document.querySelectorAll(".pal-item").forEach(x => {
+        x.classList.toggle("sel", +x.dataset.i === palSel);
+        x.setAttribute("aria-selected", +x.dataset.i === palSel);
+      });
     };
     el.onclick = () => runPalette(+el.dataset.i);
   });
+  document.querySelector(".pal-item.sel")?.scrollIntoView({ block: "nearest" });
 }
-function runPalette(i) { const c = palItems[i]; closePalette(); if (c) setTimeout(c.run, 30); }
+function runPalette(i) {
+  const c = palItems[i];
+  closePalette();
+  if (c) setTimeout(c.run, 30);
+}
 function openPalette() {
+  palReturnFocus = document.activeElement;
+  palMouseMoved = false;
   $("paletteWrap").classList.add("open");
   $("paletteInput").value = ""; palSel = 0; renderPalette();
   setTimeout(() => $("paletteInput").focus(), 20);
 }
-function closePalette() { $("paletteWrap").classList.remove("open"); }
+function closePalette() {
+  $("paletteWrap").classList.remove("open");
+  palReturnFocus?.focus?.();
+}
 $("openPalette").onclick = openPalette;
 $("openPaletteTop").onclick = openPalette;
 $("paletteWrap").addEventListener("click", e => { if (e.target === $("paletteWrap")) closePalette(); });
 $("paletteInput").addEventListener("input", () => { palSel = 0; renderPalette(); });
 document.addEventListener("keydown", e => {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPalette(); return; }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    $("paletteWrap").classList.contains("open") ? closePalette() : openPalette();
+    return;
+  }
   if (!$("paletteWrap").classList.contains("open")) return;
   if (e.key === "Escape") closePalette();
+  else if (e.key === "Tab") { e.preventDefault(); $("paletteInput").focus(); }
   else if (e.key === "ArrowDown") { e.preventDefault(); palSel = Math.min(palSel + 1, palItems.length - 1); renderPalette(); }
   else if (e.key === "ArrowUp") { e.preventDefault(); palSel = Math.max(palSel - 1, 0); renderPalette(); }
-  else if (e.key === "Enter") { e.preventDefault(); runPalette(palSel); }
+  else if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); if (palItems.length) runPalette(palSel); }
 });
 // Scrollspy: sidebar/mobile active state + breadcrumb
-const NAVSECTIONS = [["sec-escrow","Escrow"],["contractCard","Contract"],["streamCard","Streaming"],
-  ["agentCard","Agent"],["fxCard","Live FX"],["sec-activity","Activity"]];
+const NAVSECTIONS = [["sec-escrow", "navEscrow"], ["contractCard", "navContract"],
+  ["streamCard", "navStreaming"], ["agentCard", "navAgent"],
+  ["fxCard", "navFx"], ["sec-activity", "navActivity"]];
 const spy = new IntersectionObserver(entries => {
-  entries.forEach(en => {
-    if (!en.isIntersecting) return;
-    document.querySelectorAll("[data-nav]").forEach(a =>
-      a.classList.toggle("on", a.dataset.nav === en.target.id));
-    const found = NAVSECTIONS.find(([id]) => id === en.target.id);
-    if (found) $("crumbSec").textContent = found[1];
+  const visible = entries.filter(en => en.isIntersecting)
+    .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+  if (!visible.length) return;
+  const id = visible[0].target.id;
+  document.querySelectorAll("[data-nav]").forEach(a => {
+    const on = a.dataset.nav === id;
+    a.classList.toggle("on", on);
+    if (on && a.closest(".mobilenav")) a.scrollIntoView({ inline: "center", block: "nearest" });
   });
-}, { rootMargin: "-30% 0px -60% 0px" });
+  const found = NAVSECTIONS.find(([sid]) => sid === id);
+  if (found) { crumbKey = found[1]; $("crumbSec").textContent = t(crumbKey); }
+}, { rootMargin: "-76px 0px -70% 0px" });
 NAVSECTIONS.forEach(([id]) => { const el = $(id); if (el) spy.observe(el); });
-// Reveal on scroll
+// Reveal on scroll (+ safety: never leave content invisible)
 const revealer = new IntersectionObserver(entries =>
   entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); revealer.unobserve(en.target); } }),
   { threshold: .08 });
 document.querySelectorAll(".reveal").forEach(el => revealer.observe(el));
+setTimeout(() => document.querySelectorAll(".reveal").forEach(el => el.classList.add("in")), 1600);
 </script>
 </body>
 </html>

@@ -42,7 +42,7 @@ flowchart LR
 
 **Soroban contract mode** — a real Rust escrow contract
 ([contracts/escrow](contracts/escrow), 7 unit tests) deployed on testnet:
-[`CBTL7SC7WYESYRRKKB3ZFEVYXBYVEZFUEVYTHOAVZJWGKDEIOWEJ4URV`](https://stellar.expert/explorer/testnet/contract/CBTL7SC7WYESYRRKKB3ZFEVYXBYVEZFUEVYTHOAVZJWGKDEIOWEJ4URV).
+[`CDRMF2K2RLZ4C2OFXC55UPQHLSMVQY2SOC4ZAW43LETKIOL26NQPXBN7`](https://stellar.expert/explorer/testnet/contract/CDRMF2K2RLZ4C2OFXC55UPQHLSMVQY2SOC4ZAW43LETKIOL26NQPXBN7).
 `initialize / fund / approve_release / refund / dispute_resolve` with
 milestone state and events; funded with 30 XLM, milestone 1 released
 on-chain, double-release rejected (`MilestoneAlreadySettled`). Live
@@ -58,7 +58,7 @@ stream withdrawn mid-stream (36 XLM) and after (24 XLM), a cancelled
 stream (54.2 XLM refunded, 5.8 XLM frozen-vested still withdrawn by
 the freelancer), and a live 1,000 XLM/30-day stream powering the
 ticking counter in the demo UI
-([`CBKRTKHYD5LTYEQ7AXIGMF6NTJYXL4WCJFRKTBGZJP2VS4ZXKTINRHCM`](https://stellar.expert/explorer/testnet/contract/CBKRTKHYD5LTYEQ7AXIGMF6NTJYXL4WCJFRKTBGZJP2VS4ZXKTINRHCM),
+([`CDCSEL6NNADCEO4DU3LUC4NIGMEBK3EZK4E24SYRADNJEQFWN27Z4ZDW`](https://stellar.expert/explorer/testnet/contract/CDCSEL6NNADCEO4DU3LUC4NIGMEBK3EZK4E24SYRADNJEQFWN27Z4ZDW),
 live state `GET /api/stream`). Proof:
 [contracts/streaming/DEPLOYMENT.md](contracts/streaming/DEPLOYMENT.md).
 
@@ -150,7 +150,7 @@ no secrets or database.
 ```bash
 npm install
 npm start            # demo UI (EN/ID) + API on http://localhost:3000
-npm test             # 24 offline unit tests (+ 7+7 Soroban contract tests: cd contracts/escrow && cargo test; cd ../streaming && cargo test)
+npm test             # 32 offline unit tests (+ 8+8 Soroban contract tests: cd contracts/escrow && cargo test; cd ../streaming && cargo test)
 npm run smoke        # v1 live proof: time-lock create/claim + reclaim
 npm run smoke:v2     # v2 live proof: multisig + USDC + milestones
 npm run smoke:v3     # v3 live proof: wallet-sign XDR flow, proof links,
@@ -180,7 +180,9 @@ reputation receipt after settlement.
   unit tests, deployment proof (3 instances).
 - `src/streaming.js` — live vesting state via RPC (`GET /api/stream`).
 - `src/fx.js` — live XLM→USDC path quote + IDR estimate (`GET /api/fx`).
-- `scripts/agent-hire.mjs` — autonomous agent-to-human hiring demo.
+- `scripts/agent-hire.mjs` — autonomous agent-to-human hiring demo;
+  `src/agentRun.js` — its recorded run served at `GET /api/agent/last`.
+- `api/index.js` + `vercel.json` — Vercel serverless entry (live demo).
 - `src/server.js` — Express REST API + static demo UI (`public/`);
   exports the app, listens on `0.0.0.0:$PORT` when run directly.
 - `render.yaml` / `Dockerfile` — one-click deploy.
