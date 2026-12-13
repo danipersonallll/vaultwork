@@ -39,7 +39,7 @@ work done for free.
 
 ### The solution
 
-VaultWork is milestone escrow built from three Stellar primitives,
+VaultWork is milestone escrow built from four Stellar primitives,
 chosen per gig:
 
 1. **Approval mode — 2-of-3 multisig.** An escrow account with master
@@ -58,6 +58,14 @@ chosen per gig:
    milestone state on-chain, and events — for programmable rules and
    future automated dispute evidence.
    Contract ID (testnet): `CBTL7SC7WYESYRRKKB3ZFEVYXBYVEZFUEVYTHOAVZJWGKDEIOWEJ4URV`
+4. **Streaming milestones — Soroban linear vesting.** A second
+   contract where funds vest per second; the freelancer withdraws
+   anytime, the client can cancel but only the unvested remainder
+   returns. Proven three ways on testnet: 60 XLM/120s withdrawn
+   mid-stream (36) and after (24); a cancelled stream (54.2 refunded,
+   5.8 frozen-vested still paid); and a live 1,000 XLM/30-day stream
+   ticking in the demo UI.
+   Live stream contract: `CBKRTKHYD5LTYEQ7AXIGMF6NTJYXL4WCJFRKTBGZJP2VS4ZXKTINRHCM`
 
 Around the escrow, VaultWork closes the whole freelancer trust loop:
 
@@ -72,9 +80,14 @@ Around the escrow, VaultWork closes the whole freelancer trust loop:
 - **USDC + XLM** — Circle's official testnet USDC issuer by default
   (real trustline proven on testnet); a zero-account demo asset mode
   keeps the hosted demo one click for judges.
-- **Agent API** — every action is one REST call with an OpenAPI spec,
-  so AI agents that hire humans (or other agents) get the same
-  anti-stiffing guarantee programmatically.
+- **Agent API + autonomous agent demo** — every action is one REST
+  call with an OpenAPI spec, and `scripts/agent-hire.mjs` runs the
+  whole loop with no human clicks: an agent locks 100 test USDC,
+  verifies proof-of-funds, checks delivery, releases payment
+  (recorded run: setup tx `09eda40e…`, release tx `6343b27b…`).
+- **Live FX quote** — XLM→USDC via Horizon mainnet path finding
+  (read-only, labeled) plus an IDR estimate, so the freelancer sees
+  what they actually receive (100 XLM ≈ 12.39 USDC ≈ Rp227,800).
 - **Bilingual UI (EN/ID)**, live demo, one-click deploy.
 
 ### How it works (60-second demo flow)
@@ -89,7 +102,10 @@ Every step links to its real testnet transaction.
 
 - Multisig accounts (signer weights + thresholds, master weight 0)
 - Claimable balances with time predicates
-- Soroban smart contract (Rust, soroban-sdk) deployed on testnet
+- Two Soroban smart contracts (Rust, soroban-sdk) deployed on
+  testnet: milestone escrow + streaming/vesting escrow (3 instances)
+- Horizon mainnet path finding (strict-send) for live FX quotes,
+  read-only
 - Freighter wallet XDR signing flow
 - Horizon API for live proof/receipt reads
 - Circle USDC trustlines; Friendbot-funded testnet demo
@@ -106,13 +122,16 @@ Every step links to its real testnet transaction.
   wallet-co-signed 60 USDC milestone with proof link + receipt,
   time-lock claims/reclaims, Circle USDC trustline, and the rejected
   single-signer theft attempt.
-- 19 unit tests + live smoke scripts (`npm run smoke:v2`, `smoke:v3`)
-  that re-run the whole lifecycle against testnet.
+- 24 Node unit tests + 7+7 Soroban contract tests + live smoke
+  scripts (`npm run smoke:v2`, `smoke:v3`) that re-run the whole
+  lifecycle against testnet, plus the autonomous agent-hire run.
 
 ### Honest limitations
 
 Testnet only (no mainnet path enabled; primitives are identical on
-mainnet). The hosted demo uses a runtime-issued test USDC so judges
+mainnet). The FX quote is a labeled mainnet price read — no mainnet
+transaction is sent — and the agent demo's delivery check is a
+simulated hash match while its escrow transactions are real. The hosted demo uses a runtime-issued test USDC so judges
 skip the Circle faucet captcha; the code default is Circle's real
 testnet issuer. The arbiter is a trusted party by design in approval
 mode. AI assistance was used during the hackathon window and is
@@ -121,8 +140,8 @@ disclosed in the repo.
 ### Roadmap
 
 IDR on/off-ramp guidance for Indonesian freelancers cashing out USDC;
-Soroban-automated dispute evidence and streaming milestones; agent SDK;
-mainnet launch with Circle USDC and a vetted arbiter pool.
+Soroban-automated dispute evidence; agent SDK; mainnet launch with
+Circle USDC and a vetted arbiter pool. (Streaming milestones shipped.)
 
 ## Demo video
 

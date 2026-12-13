@@ -141,3 +141,51 @@ Source + 7 unit tests: `contracts/escrow/` · Full log:
 `vaultwork-demo.mp4` (94s, 1080p) — the flow shown executed for real
 on testnet during capture (lock 100 XLM `8c63c052e171…`, solo theft
 rejected `tx_bad_auth`, release `4916535a0663…`, receipt generated).
+
+## v5 — streaming milestones, agent-to-human hire, live FX quote
+
+Run 2026-12-14 (WIB), all real Stellar testnet transactions.
+
+### Streaming contract (Soroban, linear vesting per second)
+
+Wasm `8fef26394e6ac1fbbcbf756e23d62c8d8d5e5603ee207d40dbeb49f8edf79307`,
+upload tx `596deb4e03a2c1d48fb167fbd6c4a436b20b0db2b4e2dff630b913d789cf56b5`.
+Full log: `contracts/streaming/DEPLOYMENT.md`. 7 cargo tests pass
+(vesting math, partial withdraw, double-withdraw rejection, cancel
+split, cancel-before-start, guards, initialize validation).
+
+- **Proof stream** `CBV467EBT2HCW2PIVMGYAR2AVJHOLQJU7EKCARHCG4ZTS4DSBFTV73ZH`
+  — 60 XLM over 120s: initialize `bc2be8bd…`, fund `8a48ed9c…`,
+  mid-stream withdraw **36 XLM** `c5eb5be520ffe0eb03c3271ef3273f53ffc90b938270685d037e598a0449cb32`,
+  after-end withdraw **24 XLM** `3b3d8eedc6f48a42f2fe9ba3678f21b4764bba07d715e6931724e0910b93166c`.
+- **Cancel stream** `CAHRQ2YAJKA4GS57F5CSMCLWFLIIOSRNNR2FLXPSWSBGRSYOEXNHXXCZ`
+  — 60 XLM over 600s, cancelled early: **54.2 XLM refunded** to client
+  `9197af88b98de45122dc6d1e856b2b990c403fb9dabc3e6480358521d4c9977e`,
+  frozen vested **5.8 XLM** withdrawn by freelancer after cancel
+  `238c5ed5b5959ab3b4d28ba302bb4488ccb7ccc2e5a74074db4e9b25f913590c`.
+- **Live demo stream** `CBKRTKHYD5LTYEQ7AXIGMF6NTJYXL4WCJFRKTBGZJP2VS4ZXKTINRHCM`
+  — 1,000 XLM over 30 days, fund tx
+  `1b9520de962540d0b2054bc8ae095f785246789ce00c6ce4801f301d9b5a1edb`;
+  vesting ticks live in the demo UI via `GET /api/stream`.
+
+### Agent-to-human hiring (autonomous, against the live demo API)
+
+`VAULTWORK_API=https://vaultwork-delta.vercel.app node scripts/agent-hire.mjs`
+— agent created accounts, locked 100 test USDC in 2-of-3 escrow
+`GBUP7OLH3JASZKDCUBSX76O5I3VIM4V6FVNVQSRTK5QQS6ZS4C7KF7YL`
+(setup `09eda40e84531b0d1723b5cb5e13160baed576935947a51cc1401b5ae25b004d`),
+verified proof-of-funds (status locked, 100 USDC), checked the
+deliverable hash (simulated check), released the milestone
+(`6343b27bcb45d03da71baccaab66e970a7ac21e46eec423b665fe068b7acf207`,
+ledger 6233725), fetched reputation receipt digest
+`d7c514992c811312a8ec18928974799971576269d66b624443ff7fb6df1a92c1`.
+No human clicks. Live at `GET /api/agent/last`.
+
+### Live FX / path-payment quote
+
+`GET /api/fx?amount=100` → 100 XLM ≈ 12.388 USDC ≈ Rp227,833
+(checked 2026-12-14). XLM→USDC from Horizon **mainnet** strict-send
+path finding, read-only and labeled (testnet books quoted a fantasy
+237 USDC per 100 XLM, so they are not used); USD→IDR 18,391 from the
+ECB reference rate via frankfurter.dev (dated 2026-12-11). No
+mainnet transaction is sent.

@@ -44,6 +44,9 @@ import {
 } from "./multisig.js";
 import { getProof, getReceipt, proofLinkPath } from "./proof.js";
 import { ESCROW_CONTRACT_ID, getContractState } from "./soroban.js";
+import { STREAMING_CONTRACT_ID, getStreamState } from "./streaming.js";
+import { getFxQuote } from "./fx.js";
+import { LAST_AGENT_RUN } from "./agentRun.js";
 
 const app = express();
 app.use(express.json());
@@ -77,9 +80,9 @@ async function usdcAsset() {
 }
 
 app.get("/api/health", wrap(async () => ({
-  ok: true, version: 3, network: "testnet",
-  modes: ["time-lock", "approval", "soroban-contract"], usdcMode: usdc.mode,
-  sorobanContract: ESCROW_CONTRACT_ID,
+  ok: true, version: 5, network: "testnet",
+  modes: ["time-lock", "approval", "soroban-contract", "streaming"], usdcMode: usdc.mode,
+  sorobanContract: ESCROW_CONTRACT_ID, streamingContract: STREAMING_CONTRACT_ID,
 })));
 
 app.get("/api/config", wrap(async () => ({
@@ -91,6 +94,18 @@ app.get("/api/config", wrap(async () => ({
 // Soroban contract mode: live state of the deployed escrow contract.
 app.get("/api/contract", wrap(async () => getContractState()));
 app.get("/api/contract/:id", wrap(async (req) => getContractState(req.params.id)));
+
+// Streaming milestone mode: live vesting state of the deployed
+// streaming escrow contract (vested/withdrawable tick up per second).
+app.get("/api/stream", wrap(async () => getStreamState()));
+app.get("/api/stream/:id", wrap(async (req) => getStreamState(req.params.id)));
+
+// Live FX quote: XLM -> USDC via Horizon mainnet path finding
+// (read-only, labeled) + IDR estimate. ?amount=100
+app.get("/api/fx", wrap(async (req) => getFxQuote(req.query.amount ?? "100")));
+
+// Last recorded autonomous agent-hire run (scripts/agent-hire.mjs).
+app.get("/api/agent/last", wrap(async () => LAST_AGENT_RUN));
 
 // Create + Friendbot-fund a throwaway testnet account (demo onboarding).
 app.post("/api/accounts", wrap(async () => createFundedAccount()));

@@ -1,10 +1,11 @@
 openapi: 3.0.3
 info:
   title: VaultWork Escrow API
-  version: 2.0.0
+  version: 5.0.0
   description: |
     Milestone escrow for freelancers on Stellar (testnet demo).
-    Two modes: time-lock (claimable balance) and approval (2-of-3 multisig).
+    Modes: time-lock (claimable balance), approval (2-of-3 multisig),
+    Soroban contract escrow, and streaming milestones (linear vesting).
     Assets: XLM or a USD asset ({code, issuer}). Secrets are accepted
     per-request for the testnet demo and never stored. Never send
     mainnet secrets to any API.
@@ -19,6 +20,20 @@ paths:
     get:
       summary: Live state of the deployed Soroban escrow contract (testnet)
       responses: { "200": { description: Contract state with milestones } }
+  /api/stream:
+    get:
+      summary: Live vesting state of the deployed streaming escrow contract (testnet)
+      responses: { "200": { description: "Stream state with vested/withdrawable/unvested amounts and rate per second" } }
+  /api/fx:
+    get:
+      summary: Live XLM to USDC quote via Horizon mainnet path finding (read-only) plus IDR estimate
+      parameters:
+        - { name: amount, in: query, schema: { type: string, example: "100" } }
+      responses: { "200": { description: "{amountXlm, usdc, usdcPerXlm, idrEstimate, source}" } }
+  /api/agent/last:
+    get:
+      summary: Last recorded autonomous agent-hire run (scripts/agent-hire.mjs)
+      responses: { "200": { description: "Escrow account, setup/release tx hashes, receipt digest" } }
   /api/accounts:
     post:
       summary: Create a Friendbot-funded testnet account
