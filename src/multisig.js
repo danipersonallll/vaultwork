@@ -198,6 +198,20 @@ export async function releaseMultisig({
     throw new Error("signerSecrets contains duplicates — 2 different signers are needed");
   }
   const asset = resolveAsset(assetSpec);
+  if (!asset.isNative()) {
+    // A payment to an account without a trustline fails op_no_trust;
+    // name the real problem instead of leaking the raw result code.
+    const destBalances = await getBalances(destination, horizonUrl).catch(() => null);
+    const hasTrust = destBalances?.some(
+      (b) => b.code === asset.getCode() && b.issuer === asset.getIssuer(),
+    );
+    if (destBalances && !hasTrust) {
+      throw new Error(
+        `Destination ${destination} has no ${asset.getCode()} trustline yet — ` +
+        `add one first (POST /api/faucet/usdc for the demo asset)`,
+      );
+    }
+  }
   const result = await submitTx({
     source: escrowAccount,
     operations: Operation.payment({ destination, asset, amount: String(amount) }),
