@@ -1,4 +1,4 @@
-# TahanDulu — escrow that protects freelancers, on Stellar
+# VaultWork — escrow that protects freelancers, on Stellar
 
 **The problem.** Freelancers and microtask workers — especially in
 Indonesia and other emerging markets — routinely deliver work and then
@@ -7,7 +7,7 @@ full payment up front loses the job; delivering first risks working for
 free. Existing escrow services take a cut, need accounts on both sides,
 and don't work for a $50 gig across borders.
 
-**TahanDulu** ("hold it for now") is milestone escrow built purely from
+**VaultWork** ("hold it for now") is milestone escrow built purely from
 Stellar ledger primitives — no middleman holding funds, no smart
 contract deployment risk, fees of a fraction of a cent:
 

@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: TahanDulu Escrow API
+  title: VaultWork Escrow API
   version: 2.0.0
   description: |
     Milestone escrow for freelancers on Stellar (testnet demo).

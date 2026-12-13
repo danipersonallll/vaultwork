@@ -1,5 +1,5 @@
 {
-  "name": "tahandulu",
+  "name": "vaultwork",
   "version": "2.0.0",
   "description": "Milestone escrow for freelancers on Stellar: 2-of-3 multisig approval mode + claimable-balance time-lock mode, XLM/USDC",
   "main": "index.js",

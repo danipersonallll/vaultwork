@@ -1,4 +1,4 @@
-// TahanDulu "approval mode": 2-of-3 multisig escrow account.
+// VaultWork "approval mode": 2-of-3 multisig escrow account.
 //
 // Why this exists: claimable-balance predicates are time-only, so v1
 // (time-lock mode) cannot release early when the client approves delivery.

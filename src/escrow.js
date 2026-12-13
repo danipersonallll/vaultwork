@@ -1,4 +1,4 @@
-// TahanDulu core: milestone escrow on Stellar claimable balances (testnet).
+// VaultWork core: milestone escrow on Stellar claimable balances (testnet).
 //
 // Design (honest, time-predicate based — claimable balance predicates are
 // time conditions only, there is no signature/approval condition):

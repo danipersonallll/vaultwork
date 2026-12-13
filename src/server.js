@@ -1,4 +1,4 @@
-// TahanDulu REST API + static demo UI. Stellar TESTNET only.
+// VaultWork REST API + static demo UI. Stellar TESTNET only.
 //
 // Agent-friendly: every escrow action is one HTTP call with JSON in/out,
 // so an agent (or any script) can create/approve/release escrows
@@ -131,4 +131,4 @@ app.post("/api/escrows/multisig/:account/release", wrap(async (req) =>
   })));
 
 const port = process.env.PORT ?? 3000;
-app.listen(port, () => console.log(`TahanDulu demo on http://localhost:${port} (Stellar testnet)`));
+app.listen(port, () => console.log(`VaultWork demo on http://localhost:${port} (Stellar testnet)`));
