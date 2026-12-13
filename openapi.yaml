@@ -74,7 +74,7 @@ paths:
                 secret: { type: string }
                 publicKey: { type: string }
                 amount: { type: string, example: "1000" }
-      responses: { "200": { description: "{asset, issuer, amount, trustlineTx (null if trustline existed), paymentTx}" } }
+      responses: { "200": { description: "{asset:{code,issuer}, mode, trustlineTx (null if trustline existed), issueTx, issued}" } }
   /api/escrows:
     post:
       summary: Create a time-lock escrow (claimable balance)

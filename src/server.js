@@ -149,7 +149,9 @@ app.get("/api/stream/:id", wrap(async (req) => getStreamState(req.params.id)));
 // (read-only, labeled) + IDR estimate. ?amount=100
 app.get("/api/fx", wrap(async (req) => {
   // ?amount[]=5 / ?amount[a]=5 must not silently quote the default.
-  if (req.query.amount === undefined && /[?&]amount(\[|=)/.test(req.originalUrl)) {
+  if (req.query.amount === undefined &&
+      (/[?&]amount(\[|%5B|=)/i.test(req.originalUrl) ||
+       Object.keys(req.query).some((k) => k.startsWith("amount")))) {
     throw new Error("amount must be a single XLM number between 1 and 1,000,000");
   }
   return getFxQuote(req.query.amount ?? "100");
