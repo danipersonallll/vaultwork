@@ -1156,7 +1156,15 @@ function renderPalette() {
     };
     el.onclick = () => runPalette(+el.dataset.i);
   });
-  document.querySelector(".pal-item.sel")?.scrollIntoView({ block: "nearest" });
+  // Keep the selected item visible by scrolling ONLY the palette list;
+  // scrollIntoView would also scroll the page behind the palette.
+  const selEl = document.querySelector(".pal-item.sel"), palList = $("paletteList");
+  if (selEl && palList) {
+    const top = selEl.offsetTop - palList.offsetTop;
+    if (top < palList.scrollTop) palList.scrollTop = top;
+    else if (top + selEl.offsetHeight > palList.scrollTop + palList.clientHeight)
+      palList.scrollTop = top + selEl.offsetHeight - palList.clientHeight;
+  }
 }
 function runPalette(i) {
   const c = palItems[i];
@@ -1203,7 +1211,17 @@ const spy = new IntersectionObserver(entries => {
   document.querySelectorAll("[data-nav]").forEach(a => {
     const on = a.dataset.nav === id;
     a.classList.toggle("on", on);
-    if (on && a.closest(".mobilenav")) a.scrollIntoView({ inline: "center", block: "nearest" });
+    if (on) {
+      // Center the active chip by scrolling ONLY the chip row horizontally.
+      // Never a.scrollIntoView(): the row sits at the top of the page, so
+      // scrollIntoView drags the whole page back up to reveal it — the
+      // mobile "scroll bounces to top" bug.
+      const nav = a.closest(".mobilenav");
+      if (nav) nav.scrollTo({
+        left: a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2,
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      });
+    }
   });
   const found = NAVSECTIONS.find(([sid]) => sid === id);
   if (found) { crumbKey = found[1]; $("crumbSec").textContent = t(crumbKey); }
