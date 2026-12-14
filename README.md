@@ -135,7 +135,7 @@ whole trust loop a freelancer actually lives:
 
 ## Live demo
 
-**Try it now: https://vaultwork-delta.vercel.app — demo video: https://youtu.be/I31dGtpfXxg** (Stellar testnet, no real funds).
+**Try it now: https://vaultwork-delta.vercel.app — demo video: https://youtu.be/7PIY4O5n2Do** (Stellar testnet, no real funds).
 
 Or deploy your own in one click: Render → New → Blueprint → this repo
 (`render.yaml` included, free tier, health check on `/api/health`), or
