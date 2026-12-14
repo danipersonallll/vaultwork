@@ -11,21 +11,20 @@ VaultWork
 
 ## Tagline (one line)
 
-Milestone escrow on Stellar that protects freelancers: the client locks
-payment on-chain before work starts, nobody can move it alone, and
-approval releases it in seconds for a fraction of a cent.
+Verify the payment is locked before you start work: milestone escrow
+on Stellar where nobody can take the money alone.
 
 ## Short description
 
-Freelancers — especially in Indonesia and other emerging markets —
-routinely deliver work and then get ghosted or paid late. Clients fear
-the opposite: paying up front for work that never arrives. VaultWork
-closes that trust gap with pure Stellar primitives: the client locks
-XLM/USDC in escrow before work begins, the freelancer verifies the money
-is real through a shareable proof link, and the funds release by
-milestone when both sides sign — or an arbiter settles a dispute. A
-single party trying to take the money alone is rejected by the ledger
-itself. Try it live: https://vaultwork-delta.vercel.app — demo video: https://youtu.be/L1gp_shO1eY
+VaultWork does one thing: it lets a freelancer verify the payment is
+locked on-chain before starting work. The client locks XLM/USDC in
+milestone escrow on Stellar, the freelancer checks the locked funds
+through a shareable proof link, and nobody can take the money alone —
+a solo attempt is rejected by the ledger itself. Approval releases
+each milestone when both sides sign; an arbiter settles disputes.
+Built for freelancers in Indonesia and other emerging markets who
+routinely deliver work and then get ghosted or paid late. Try it live:
+https://vaultwork-delta.vercel.app — demo video: https://youtu.be/L1gp_shO1eY
 
 ## Full description
 
@@ -39,8 +38,9 @@ work done for free.
 
 ### The solution
 
-VaultWork is milestone escrow built from four Stellar primitives,
-chosen per gig:
+VaultWork does one thing: it lets a freelancer verify the payment is
+locked on-chain before starting work, and guarantees nobody can take
+it alone. That single promise is enforced four ways, chosen per gig:
 
 1. **Approval mode — 2-of-3 multisig.** An escrow account with master
    weight 0 and signers client / freelancer / arbiter, thresholds 2.

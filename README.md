@@ -1,4 +1,6 @@
-# VaultWork — escrow that protects freelancers, on Stellar
+# VaultWork — verify the payment is locked before you start work
+
+**Milestone escrow on Stellar: the client locks payment on-chain before work begins, the freelancer verifies it is real, and nobody can take it alone.**
 
 **Live demo: https://vaultwork-delta.vercel.app** · **Demo video (97s): https://youtu.be/L1gp_shO1eY** · Stellar testnet, no real funds
 
@@ -13,9 +15,11 @@ full payment up front loses the job; delivering first risks working for
 free. Existing escrow services take a cut, need accounts on both sides,
 and don't work for a $50 gig across borders.
 
-**VaultWork** is milestone escrow on Stellar — no middleman holding
-funds, fees of a fraction of a cent, four modes from ledger primitives
-to deployed Soroban contracts:
+**VaultWork** does one thing: it lets a freelancer **verify the
+payment is locked on-chain before starting work**, so delivering first
+and praying is over. No middleman holding funds, fees of a fraction of
+a cent. Everything below — the modes, contracts, wallet flow, evidence
+anchoring — exists to enforce that single promise:
 
 1. The client **locks the payment on-chain up front**. The freelancer
    can verify the money is real before starting work.
@@ -35,7 +39,7 @@ flowchart LR
     E -.->|ghosted: refund client + arbiter| C
 ```
 
-## Four modes, pick per gig
+## How the promise is enforced
 
 | | Approval mode (2-of-3 multisig) | Time-lock mode (claimable balance) |
 |---|---|---|
