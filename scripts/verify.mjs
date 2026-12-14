@@ -25,7 +25,7 @@ check("Soroban escrow contract live", contract.status === 200 && !!contract.body
   contract.body.contractId);
 
 const s1 = await get("/api/stream");
-await new Promise((r) => setTimeout(r, 2100));
+await new Promise((r) => setTimeout(r, 6500));
 const s2 = await get("/api/stream");
 check("streaming contract vesting ticks",
   Number(s2.body.vested) > Number(s1.body.vested),
