@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title id="docTitle">VaultWork — escrow that protects freelancers</title>
-<meta name="description" content="Milestone escrow on Stellar that protects freelancers: 2-of-3 multisig, time-lock, Soroban contract and per-second streaming.">
+<meta id="metaDesc" name="description" content="Milestone escrow on Stellar that protects freelancers: 2-of-3 multisig, time-lock, Soroban contract and per-second streaming.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23c9a45c'/%3E%3Ctext x='50' y='70' font-size='58' font-family='sans-serif' font-weight='800' text-anchor='middle' fill='%23171204'%3EV%3C/text%3E%3C/svg%3E">
 <noscript><style>.reveal{opacity:1!important;transform:none!important}:focus-visible{outline:2px solid var(--accent,#c9a227);outline-offset:2px}.skip{position:absolute;left:-9999px}.skip:focus{left:8px;top:8px;z-index:99;background:#111;color:#fff;padding:8px 12px;border-radius:6px}
 </style></noscript>
@@ -276,7 +276,7 @@
 </style>
 </head>
 <body>
-<a class="skip" href="#sec-escrow">Skip to escrow</a>
+<a class="skip" id="skipLink" href="#sec-escrow">Skip to escrow</a>
 <div class="shell">
   <aside class="side">
     <div class="brand"><span class="mark">V</span><b>VaultWork</b></div>
@@ -294,7 +294,7 @@
   <div class="topbar rise">
     <div class="crumb"><b>VaultWork</b><span class="sep">/</span><span id="crumbSec">Escrow</span></div>
     <div class="top-actions"><button class="act secondary inline kbdHint" id="openPaletteTop">⌘K</button>
-      <div class="lang" role="group" aria-label="Language">
+      <div class="lang" id="langGroup" role="group" aria-label="Language">
         <button id="langEn" class="on" aria-pressed="true">EN</button>
         <button id="langId" aria-pressed="false">ID</button>
       </div>
@@ -345,7 +345,7 @@
       <div class="row">
         <div><label for="amount" data-i18n="amountL"></label><input id="amount" value="100" type="number" inputmode="decimal" min="0" step="any"></div>
         <div><label for="asset" data-i18n="assetL"></label>
-          <select id="asset"><option value="XLM">XLM</option><option value="USDC">USDC (test)</option></select></div>
+          <select id="asset"><option value="XLM">XLM</option><option value="USDC" id="assetUsdc">USDC (test)</option></select></div>
       </div>
       <div id="timelockFields" style="display:none">
         <div class="row">
@@ -390,7 +390,7 @@
 
   <section class="status" id="statusCard">
     <span class="pill locked" id="statusPill"></span>
-    <div class="bar" role="progressbar" aria-label="Escrow progress"><i id="statusBar"></i></div>
+    <div class="bar" id="statusBarWrap" role="progressbar" aria-label="Escrow progress"><i id="statusBar"></i></div>
     <p class="mono" id="statusText"></p>
   </section>
 
@@ -452,7 +452,7 @@
     <p class="how" data-i18n-html="streamD"></p>
     <p class="bignum" id="streamVested">…</p>
     <p class="how" id="streamSub"></p>
-    <div class="bar" role="progressbar" aria-label="Streaming vesting progress"><i id="streamBar"></i></div>
+    <div class="bar" id="streamBarWrap" role="progressbar" aria-label="Streaming vesting progress"><i id="streamBar"></i></div>
     <p class="mono" id="streamMeta"></p>
   </section>
 
@@ -598,6 +598,16 @@ const T = {
     opsH: "Webhooks + mainnet readiness", opsD: "Send a test webhook (https public hosts only, private IPs rejected) and check the mainnet config dry-run — validated, never enabled in this testnet build.",
     webhookL: "Webhook URL", webhookB: "Send test webhook", webhookOk: "Webhook delivered", webhookFail: "Webhook rejected",
     mainnetMeta: "Mainnet readiness (dry-run): {r} · enabled: no (testnet only)",
+    skip: "Skip to escrow", langLabel: "Language", escrowProgress: "Escrow progress",
+    streamProgress: "Streaming vesting progress", paletteLabel: "Command palette",
+    usdcTest: "USDC (test)", unfunded: "unfunded", contractWord: "contract",
+    setupWord: "setup", releaseWord: "release", ledgerWord: "ledger", digestWord: "digest",
+    readyWord: "ready", notReadyWord: "not ready",
+    outcomeRelease: "freelancer wins", outcomeRefund: "client wins",
+    proofModeApproval: "approval 2-of-3", proofModeTimelock: "time-lock",
+    fxSource: "Horizon mainnet strict-send path finding (read-only quote, no mainnet transaction)",
+    agentNone: "No recorded agent run yet.",
+    metaDesc: "Milestone escrow on Stellar that protects freelancers: 2-of-3 multisig, time-lock, Soroban contract and per-second streaming.",
   },
   id: {
     title: "VaultWork — escrow yang melindungi freelancer",
@@ -707,9 +717,19 @@ const T = {
     opsH: "Webhook + kesiapan mainnet", opsD: "Kirim webhook tes (cuma host publik https, IP privat ditolak) dan cek dry-run config mainnet — tervalidasi, nggak pernah diaktifkan di build testnet ini.",
     webhookL: "URL webhook", webhookB: "Kirim webhook tes", webhookOk: "Webhook terkirim", webhookFail: "Webhook ditolak",
     mainnetMeta: "Kesiapan mainnet (dry-run): {r} · aktif: tidak (khusus testnet)",
+    skip: "Lompat ke escrow", langLabel: "Bahasa", escrowProgress: "Progres escrow",
+    streamProgress: "Progres vesting streaming", paletteLabel: "Palet perintah",
+    usdcTest: "USDC (test)", unfunded: "belum terdanai", contractWord: "kontrak",
+    setupWord: "setup", releaseWord: "pencairan", ledgerWord: "ledger", digestWord: "digest",
+    readyWord: "siap", notReadyWord: "belum siap",
+    outcomeRelease: "freelancer menang", outcomeRefund: "klien menang",
+    proofModeApproval: "approval 2-of-3", proofModeTimelock: "time-lock",
+    fxSource: "Path finding strict-send Horizon mainnet (quote read-only, tanpa transaksi mainnet)",
+    agentNone: "Belum ada run agent yang tercatat.",
+    metaDesc: "Escrow milestone di Stellar yang melindungi freelancer: multisig 2-of-3, time-lock, kontrak Soroban, dan streaming per detik.",
   },
 };
-let lang = "en", mode = "approval";
+let lang = (new URLSearchParams(location.search).get("lang") || localStorage.getItem("vaultwork.lang") || "en") === "id" ? "id" : "en", mode = "approval";
 let client, freelancer, arbiter, escrow = null, usdcAsset;
 let busy = false, walletAddress = null, walletTestnet = false;
 let lastReceipt = null, proofUrl = null, proofData = null, proofSeq = 0, receiptSeq = 0;
@@ -733,20 +753,111 @@ function toast(msg, bad = false) {
   clearTimeout(toast._t);
   toast._t = setTimeout(() => el.classList.remove("show"), 4200);
 }
-function log(msg, cls = "", txHash = null) {
-  const p = document.createElement("p");
-  p.className = (cls + " new").trim();
-  p.appendChild(document.createTextNode(msg));
-  if (txHash) {
-    p.appendChild(document.createTextNode(" — "));
-    const a = document.createElement("a");
-    a.target = "_blank"; a.rel = "noopener"; a.href = explorer(txHash);
-    a.textContent = `tx ${txHash.slice(0, 12)}…`;
-    p.appendChild(a);
+// Server/Freighter errors arrive in English; translate for ID mode so the
+// activity log never mixes languages. Unknown technical codes stay as-is.
+const ERR_ID = [
+  [/Stellar rejected(?: the transaction)?: (.*)/, "Transaksi ditolak ledger Stellar: $1"],
+  [/^Rate limit:.*/, "Batas laju: maks 60 panggilan akun/faucet per menit"],
+  [/^Unknown API route: (.*)/, "Rute API tidak dikenal: $1"],
+  [/Amount exceeds demo ceiling.*/, "Jumlah melebihi batas demo 1.000.000"],
+  [/Amount must be greater than 0|amount must be above 0/, "Jumlah harus di atas 0"],
+  [/not found on testnet.*fund it first.*/, "Akun tidak ditemukan di testnet — danai dulu"],
+  [/must be three different accounts/, "Klien, freelancer, dan arbiter harus tiga akun berbeda"],
+  [/Freelancer and client must differ/, "Freelancer dan klien harus berbeda"],
+  [/Contract state unavailable.*/, "State kontrak tidak tersedia (simulasi gagal)"],
+  [/Stream state unavailable.*/, "State streaming tidak tersedia (simulasi gagal)"],
+  [/Escrow id must be.*/, "ID escrow harus ID claimable balance (72 hex) atau akun escrow (G…)"],
+  [/Invalid claimable balance id/, "ID claimable balance tidak valid"],
+  [/Invalid signedXdr.*/, "signedXdr tidak valid: bukan envelope transaksi Stellar yang valid"],
+  [/Invalid transaction hash/, "Hash transaksi tidak valid"],
+  [/Invalid amount.*/, "Jumlah tidak valid: pakai angka positif maks 7 desimal"],
+  [/Invalid asset.*/, "Aset tidak valid"],
+  [/Invalid .*public key|not a valid Stellar public key/, "Public key Stellar tidak valid"],
+  [/not a valid Stellar secret key/, "Secret key Stellar tidak valid"],
+  [/Missing .*public key.*/, "Public key wajib diisi (G…)"],
+  [/Missing .*secret key.*/, "Secret key wajib diisi (S…)"],
+  [/publicKey does not match secret/, "publicKey tidak cocok dengan secret"],
+  [/has no trustline for (\S+).*/, "Belum ada trustline untuk $1 — tambahkan dulu"],
+  [/balance (\S+) below escrow amount (\S+)/, "Saldo $1 di bawah jumlah escrow $2"],
+  [/XLM balance (\S+) too low.*/, "Saldo XLM $1 terlalu rendah (escrow + reserve + fee) — danai dulu"],
+  [/Friendbot funding failed: HTTP (\d+)/, "Pendanaan Friendbot gagal: HTTP $1"],
+  [/Horizon .*HTTP (\d+).*/, "Horizon error HTTP $1"],
+  [/No XLM->USDC path.*/, "Tidak ada jalur XLM ke USDC di Horizon mainnet"],
+  [/amount must be .*XLM number.*/, "Jumlah harus angka XLM antara 1 dan 1.000.000"],
+  [/dispute resolution must be co-signed by the arbiter/, "Penyelesaian sengketa harus co-sign arbiter"],
+  [/dispute .* must be co-signed by the freelancer/, "Sengketa harus co-sign freelancer"],
+  [/dispute .* must be co-signed by the client/, "Sengketa harus co-sign klien"],
+  [/dispute .* must pay the freelancer.*/, "Sengketa harus membayar freelancer, bukan alamat lain"],
+  [/dispute .* must pay the client.*/, "Sengketa harus membayar klien, bukan alamat lain"],
+  [/is not a signer of this escrow/, "Bukan signer escrow ini"],
+  [/escrow parties unknown/, "Pihak escrow tidak dikenal"],
+  [/signerSecrets contains duplicates.*/, "signerSecrets duplikat — butuh 2 signer berbeda"],
+  [/signerSecrets must be.*/, "signerSecrets tidak valid (butuh 2 signer)"],
+  [/Pass parties.*/, "Isi parties {client, freelancer, arbiter}"],
+  [/Pass signedXdr/, "Isi signedXdr"],
+  [/Pass url.*/, "Isi url (host publik https)"],
+  [/webhook url must be https|webhook url must be a valid https URL/, "URL webhook harus https yang valid"],
+  [/webhook url must not contain credentials/, "URL webhook tidak boleh berisi kredensial"],
+  [/webhook host.*private IP/, "Host webhook tidak boleh IP privat"],
+  [/webhook host must be a public host/, "Host webhook harus host publik"],
+  [/evidence must be.*/, "Bukti wajib berupa teks (maks 2000 karakter)"],
+  [/escrowId must be.*/, "escrowId wajib berupa teks (maks 128 karakter)"],
+  [/outcome must be.*/, "Outcome harus release (freelancer menang) atau refund (klien menang)"],
+  [/percents must sum to 100.*|Milestone percents must sum to 100.*/, "Persentase milestone harus total 100"],
+  [/each percent must be.*|Every milestone percent.*/, "Tiap persentase harus di atas 0 dan maks 100"],
+  [/percents must be.*/, "Persentase harus berupa daftar angka"],
+  [/Milestone .*too small.*/, "Persentase milestone terlalu kecil untuk total ini (jadi 0)"],
+  [/Milestone total must be.*/, "Total milestone harus angka positif maks 7 desimal"],
+  [/releaseAt must be in the future/, "Waktu terbuka harus di masa depan"],
+  [/reclaimAt must be after releaseAt.*/, "Waktu ambil balik harus setelah waktu terbuka"],
+  [/releaseAt and reclaimAt must be.*/, "Waktu terbuka/ambil balik harus unix seconds (bilangan bulat)"],
+  [/too far in the future.*/, "Waktu terlalu jauh di masa depan (maks ~2 tahun)"],
+  [/must be a number of seconds/, "Harus berupa angka detik"],
+  [/Not a VaultWork escrow contract/, "Bukan kontrak escrow VaultWork"],
+  [/Not a VaultWork streaming contract/, "Bukan kontrak streaming VaultWork"],
+  [/invalid contract id/, "ID kontrak tidak valid"],
+  [/Receipt needs a Horizon transaction/, "Receipt butuh transaksi Horizon"],
+  [/XLM needs no trustline/, "XLM tidak butuh trustline"],
+  [/USDC mode is.*/, "Mode USDC saat ini berbeda — danai lewat faucet-nya"],
+  [/unknown template: (.*)/, "Template tidak dikenal: $1"],
+  [/User declined|user rejected|rejected the request/i, "Ditolak di wallet"],
+  [/Failed to fetch|NetworkError|Load failed/i, "Gagal terhubung ke server — cek koneksi lalu coba lagi"],
+  [/timed out|AbortError|timeout/i, "Permintaan kehabisan waktu — coba lagi"],
+  [/^HTTP (\d+)$/, "Server error HTTP $1"],
+];
+function translateErr(msg) {
+  const m = String(msg ?? "");
+  if (lang !== "id") return m;
+  for (const [re, idText] of ERR_ID) if (re.test(m)) return m.replace(re, idText);
+  return m;
+}
+// Activity log entries store a render function so toggling language
+// re-renders the whole log in the active language.
+const logEntries = [];
+function renderLog() {
+  const box = $("log");
+  box.replaceChildren();
+  for (const e of logEntries) {
+    const p = document.createElement("p");
+    p.className = e.cls;
+    p.appendChild(document.createTextNode(typeof e.msg === "function" ? e.msg() : e.msg));
+    if (e.txHash) {
+      p.appendChild(document.createTextNode(" — "));
+      const a = document.createElement("a");
+      a.target = "_blank"; a.rel = "noopener"; a.href = explorer(e.txHash);
+      a.textContent = `tx ${e.txHash.slice(0, 12)}…`;
+      p.appendChild(a);
+    }
+    box.appendChild(p);
   }
-  $("log").appendChild(p);
-  $("logCount").textContent = $("log").children.length;
-  if (cls === "bad") toast(msg, true);
+  $("logCount").textContent = logEntries.length;
+}
+function log(msg, cls = "", txHash = null) {
+  logEntries.push({ msg, cls, txHash });
+  renderLog();
+  const last = $("log").lastChild;
+  if (last) last.classList.add("new");
+  if (cls === "bad") toast(typeof msg === "function" ? msg() : msg, true);
 }
 async function api(path, body) {
   const r = await fetch(path, { method: body ? "POST" : "GET",
@@ -833,7 +944,7 @@ function clearEscrowUI() {
 $("mkAccounts").onclick = () => withBusy(async () => {
   const btn = $("mkAccounts");
   btn.textContent = t("creating");
-  log(t("creatingLog"), "ok");
+  log(() => t("creatingLog"), "ok");
   try {
     const [c, f, a] = await Promise.all([
       api("/api/accounts", {}), api("/api/accounts", {}), api("/api/accounts", {})]);
@@ -843,15 +954,15 @@ $("mkAccounts").onclick = () => withBusy(async () => {
     clearEscrowUI();
     $("accounts").textContent =
       `${t("clientL")} ${c.publicKey} · ${t("freelancerL")} ${f.publicKey} · ${t("arbiterL")} ${a.publicKey}`;
-    log(t("funded"), "ok");
-  } catch (err) { log(err.message, "bad"); }
+    log(() => t("funded"), "ok");
+  } catch (err) { log(() => translateErr(err.message), "bad"); }
   btn.textContent = t("accountsB");
 });
 
 $("mkEscrow").onclick = () => withBusy(async () => {
-  if (!client) { log(t("needAccounts"), "bad"); return; }
+  if (!client) { log(() => t("needAccounts"), "bad"); return; }
   const amount = $("amount").value.trim();
-  if (!validAmount(amount)) { log(t("invalidAmount"), "bad"); toast(t("invalidAmount"), true); return; }
+  if (!validAmount(amount)) { log(() => t("invalidAmount"), "bad"); toast(t("invalidAmount"), true); return; }
   const assetCode = $("asset").value;
   const assetSpec = assetCode === "USDC" ? usdcAsset : "XLM";
   const btn = $("mkEscrow");
@@ -864,13 +975,13 @@ $("mkEscrow").onclick = () => withBusy(async () => {
       escrow = { mode, escrowAccount: r.escrowAccount, amount, assetCode, assetSpec,
         totalStroops: toStroops(amount), remainingStroops: toStroops(amount), settled: false };
       $("escrowInfo").textContent = `${t("escrowAccount")} ${r.escrowAccount}`;
-      log(t("lockedA"), "ok", r.setupTx);
+      log(() => t("lockedA"), "ok", r.setupTx);
       showProof(r.sharePath);
     } else {
       const releaseIn = Number($("releaseIn").value), grace = Number($("grace").value);
       if (!Number.isInteger(releaseIn) || releaseIn < 1
           || !Number.isInteger(grace) || grace < 10) {
-        log(t("invalidTiming"), "bad"); toast(t("invalidTiming"), true); return;
+        log(() => t("invalidTiming"), "bad"); toast(t("invalidTiming"), true); return;
       }
       const r = await api("/api/escrows", {
         clientSecret: client.secret, freelancer: freelancer.publicKey,
@@ -879,13 +990,14 @@ $("mkEscrow").onclick = () => withBusy(async () => {
         totalStroops: toStroops(amount), remainingStroops: toStroops(amount), settled: false,
         releaseAt: r.releaseAt, reclaimAt: r.reclaimAt };
       $("escrowInfo").textContent = `${t("balanceId")} ${r.balanceId}`;
-      log(fill(t("lockedT"), {
-        t1: new Date(r.releaseAt * 1000).toLocaleTimeString(),
-        t2: new Date(r.reclaimAt * 1000).toLocaleTimeString() }), "ok", r.txHash);
+      const t1 = new Date(r.releaseAt * 1000), t2 = new Date(r.reclaimAt * 1000);
+      log(() => fill(t("lockedT"), {
+        t1: t1.toLocaleTimeString(lang === "id" ? "id-ID" : "en-US"),
+        t2: t2.toLocaleTimeString(lang === "id" ? "id-ID" : "en-US") }), "ok", r.txHash);
       showProof(r.sharePath);
     }
     showStatus();
-  } catch (err) { log(err.message, "bad"); }
+  } catch (err) { log(() => translateErr(err.message), "bad"); }
   btn.textContent = t("lockB");
 });
 $("amount").addEventListener("keydown", e => {
@@ -924,10 +1036,11 @@ async function settleApproval(kind) {
       }
       escrow.remainingStroops -= amountStroops;
       if (escrow.remainingStroops <= 0) { escrow.remainingStroops = 0; escrow.settled = true; }
-      log(`${kind === "release" ? t("released") : t("refunded")} ${amount} ${escrow.assetCode}`, "ok", r.txHash);
+      const assetCode1 = escrow.assetCode;
+      log(() => `${kind === "release" ? t("released") : t("refunded")} ${amount} ${assetCode1}`, "ok", r.txHash);
       showStatus(); showReceipt(r.txHash); refreshProof(); refreshWalletBalances();
       if (kind === "release" && typeof advanceTemplate === "function") advanceTemplate();
-    } catch (err) { log(`${t("rejected")}: ${err.message}`, "bad"); }
+    } catch (err) { log(() => `${t("rejected")}: ${translateErr(err.message)}`, "bad"); }
   });
 }
 $("release").onclick = () => settleApproval("release");
@@ -939,9 +1052,9 @@ async function settleTimelock(kind, secret) {
     try {
       const r = await api(`/api/escrows/${encodeURIComponent(escrow.balanceId)}/${kind}`, { secret });
       escrow.remainingStroops = 0; escrow.settled = true;
-      log(kind === "claim" ? t("claimed") : t("reclaimed"), "ok", r.txHash);
+      log(() => kind === "claim" ? t("claimed") : t("reclaimed"), "ok", r.txHash);
       showStatus(); showReceipt(r.txHash); refreshProof();
-    } catch (err) { log(`${t("rejected")}: ${err.message}`, "bad"); }
+    } catch (err) { log(() => `${t("rejected")}: ${translateErr(err.message)}`, "bad"); }
   });
 }
 $("claim").onclick = () => settleTimelock("claim", freelancer.secret);
@@ -953,28 +1066,28 @@ async function refreshWalletBalances() {
   if (!walletAddress) return;
   try {
     const a = await api(`/api/accounts/${encodeURIComponent(walletAddress)}`);
-    const bals = (a.balances ?? []).map(b => `${b.balance} ${b.code}`).join(" · ") || "unfunded";
+    const bals = (a.balances ?? []).map(b => `${b.balance} ${b.code}`).join(" · ") || t("unfunded");
     $("walletInfo").textContent = `${t("walletOn")}: ${walletAddress} — ${bals}`;
   } catch { $("walletInfo").textContent = `${t("walletOn")}: ${walletAddress}`; }
 }
 $("connectWallet").onclick = () => withBusy(async () => {
   const f = freighter();
-  if (!f) { log(t("walletNone"), "bad"); return; }
+  if (!f) { log(() => t("walletNone"), "bad"); return; }
   try {
     const access = f.requestAccess ? await f.requestAccess() : { address: await f.getPublicKey() };
     const addr = access.address ?? access.publicKey;
-    if (!/^G[A-Z2-7]{55}$/.test(addr ?? "")) { log(t("walletBad"), "bad"); return; }
+    if (!/^G[A-Z2-7]{55}$/.test(addr ?? "")) { log(() => t("walletBad"), "bad"); return; }
     walletAddress = addr;
     walletTestnet = true;
     if (f.getNetwork) {
       const net = await f.getNetwork();
       const name = net.network ?? net;
       walletTestnet = String(name).toUpperCase() === "TESTNET";
-      if (!walletTestnet) log(t("walletNet"), "bad");
+      if (!walletTestnet) log(() => t("walletNet"), "bad");
     }
     $("connectWallet").textContent = `${t("walletOn")} · ${addr.slice(0, 6)}…${addr.slice(-4)}`;
     await refreshWalletBalances();
-  } catch (err) { log(err.message ?? String(err), "bad"); }
+  } catch (err) { log(() => translateErr(err.message ?? String(err)), "bad"); }
 });
 async function freighterSign(xdrEnvelope) {
   const f = freighter();
@@ -995,9 +1108,10 @@ $("walletRelease").onclick = () => withBusy(async () => {
     const r = await api("/api/tx/submit", { signedXdr, coSignerSecret: freelancer.secret });
     escrow.remainingStroops -= amountStroops;
     if (escrow.remainingStroops <= 0) { escrow.remainingStroops = 0; escrow.settled = true; }
-    log(`${t("released")} ${amount} ${escrow.assetCode}`, "ok", r.txHash);
+    const assetCode2 = escrow.assetCode;
+    log(() => `${t("released")} ${amount} ${assetCode2}`, "ok", r.txHash);
     showStatus(); showReceipt(r.txHash); refreshProof(); refreshWalletBalances();
-  } catch (err) { log(`${t("rejected")}: ${err.message}`, "bad"); }
+  } catch (err) { log(() => `${t("rejected")}: ${translateErr(err.message)}`, "bad"); }
 });
 $("walletClaim").onclick = () => withBusy(async () => {
   if (!escrow || escrow.mode !== "timelock") return;
@@ -1006,22 +1120,22 @@ $("walletClaim").onclick = () => withBusy(async () => {
     const signedXdr = await freighterSign(built.xdr);
     const r = await api("/api/tx/submit", { signedXdr });
     escrow.remainingStroops = 0; escrow.settled = true;
-    log(t("claimed"), "ok", r.txHash);
+    log(() => t("claimed"), "ok", r.txHash);
     showStatus(); showReceipt(r.txHash); refreshProof(); refreshWalletBalances();
-  } catch (err) { log(`${t("rejected")}: ${err.message}`, "bad"); }
+  } catch (err) { log(() => `${t("rejected")}: ${translateErr(err.message)}`, "bad"); }
 });
 
 $("walletFund").onclick = () => withBusy(async () => {
   try {
     const r = await api("/api/wallet/fund", { publicKey: walletAddress });
-    log(`${t("walletFunded")} ${r.balanceXLM ?? ""} XLM`, "ok");
+    log(() => `${t("walletFunded")} ${r.balanceXLM ?? ""} XLM`, "ok");
     await refreshWalletBalances();
-  } catch (err) { log(err.message, "bad"); }
+  } catch (err) { log(() => translateErr(err.message), "bad"); }
 });
 $("walletLock").onclick = () => withBusy(async () => {
-  if (!freelancer || !arbiter) { log(t("needParties"), "bad"); return; }
+  if (!freelancer || !arbiter) { log(() => t("needParties"), "bad"); return; }
   const amount = $("amount").value.trim();
-  if (!validAmount(amount)) { log(t("invalidAmount"), "bad"); toast(t("invalidAmount"), true); return; }
+  if (!validAmount(amount)) { log(() => t("invalidAmount"), "bad"); toast(t("invalidAmount"), true); return; }
   const assetCode = $("asset").value;
   const btn = $("walletLock");
   btn.textContent = t("locking");
@@ -1050,20 +1164,20 @@ $("walletLock").onclick = () => withBusy(async () => {
       totalStroops: toStroops(amount), remainingStroops: toStroops(amount),
       settled: false, clientIsWallet: true };
     $("escrowInfo").textContent = `${t("escrowAccount")} ${built.escrowAccount}`;
-    log(t("walletLocked"), "ok", r.txHash);
+    log(() => t("walletLocked"), "ok", r.txHash);
     showProof(built.sharePath); showStatus(); refreshWalletBalances();
-  } catch (err) { log(`${t("rejected")}: ${err.message}`, "bad"); }
+  } catch (err) { log(() => `${t("rejected")}: ${translateErr(err.message)}`, "bad"); }
   btn.textContent = t("walletLockB");
 });
 $("anchorEvidence").onclick = () => withBusy(async () => {
   const evidence = $("evidenceText").value.trim();
   const escrowId = escrow?.escrowAccount ?? escrow?.balanceId;
-  if (!escrowId || !evidence) { log(t("evidenceNeed"), "bad"); return; }
+  if (!escrowId || !evidence) { log(() => t("evidenceNeed"), "bad"); return; }
   try {
     const r = await api("/api/evidence", { secret: freelancer.secret, escrowId, evidence });
     $("evidenceMeta").textContent = `sha256 ${r.evidenceHash}`;
-    log(t("evidenceDone"), "ok", r.txHash);
-  } catch (err) { log(err.message, "bad"); }
+    log(() => t("evidenceDone"), "ok", r.txHash);
+  } catch (err) { log(() => translateErr(err.message), "bad"); }
 });
 
 function renderProof() {
@@ -1075,7 +1189,7 @@ function renderProof() {
     $("proofBody").textContent = t("proofSettled");
   } else {
     const locked = (p.locked ?? []).map(b => `${b.amount} ${b.asset}`).join(" · ") || "0";
-    $("proofBody").textContent = `${locked} ${t("proofLocked")} (${p.mode}). ${t("shareIt")}`;
+    $("proofBody").textContent = `${locked} ${t("proofLocked")} (${t(p.mode === "timelock" ? "proofModeTimelock" : "proofModeApproval")}). ${t("shareIt")}`;
   }
   $("proofMeta").textContent = proofUrl ?? "";
   $("proofCard").classList.add("show");
@@ -1091,16 +1205,16 @@ async function showProof(sharePath) {
     proofData = p;
     proofUrl = location.origin + sharePath;
     renderProof();
-  } catch (err) { if (seq === proofSeq) log(err.message, "bad"); }
+  } catch (err) { if (seq === proofSeq) log(() => translateErr(err.message), "bad"); }
 }
 function refreshProof() {
   if (proofUrl) showProof(proofUrl.slice(location.origin.length));
 }
 $("copyProof").onclick = async () => {
-  if (!proofUrl) { toast(t("noProof"), true); log(t("noProof"), "bad"); return; }
+  if (!proofUrl) { toast(t("noProof"), true); log(() => t("noProof"), "bad"); return; }
   try {
     await navigator.clipboard.writeText(proofUrl);
-    toast(t("copied")); log(t("copied"), "ok");
+    toast(t("copied")); log(() => t("copied"), "ok");
   } catch { toast(t("copyFail"), true); log(proofUrl, "ok"); }
 };
 function renderReceipt() {
@@ -1110,7 +1224,7 @@ function renderReceipt() {
     r.payments.map(p => `${p.amount ?? ""} ${p.asset} → ${p.to ?? ""}`).join(" · ") || r.memo || "";
   $("receiptMeta").innerHTML =
     `tx <a target="_blank" rel="noopener" href="${esc(r.explorer)}">${esc(r.txHash.slice(0, 16))}…</a>` +
-    ` · ledger ${esc(r.ledger)} · digest ${esc(r.digest.slice(0, 16))}…`;
+    ` · ${esc(t("ledgerWord"))} ${esc(r.ledger)} · ${esc(t("digestWord"))} ${esc(r.digest.slice(0, 16))}…`;
   $("receiptCard").classList.add("show");
 }
 async function showReceipt(txHash) {
@@ -1144,22 +1258,22 @@ function renderContract() {
   $("contractBody").textContent = fill(t("contractBody"),
     { total: stroopsFmt(c.totalAmount) + " XLM", n: c.milestones.length, ms });
   $("contractMeta").innerHTML =
-    `contract <a target="_blank" rel="noopener" href="${esc(c.explorer)}">${esc(c.contractId.slice(0, 12))}…</a>`;
+    `${esc(t("contractWord"))} <a target="_blank" rel="noopener" href="${esc(c.explorer)}">${esc(c.contractId.slice(0, 12))}…</a>`;
 }
 api("/api/contract").then(c => { contractData = c; renderContract(); })
-  .catch(e => { $("contractBody").textContent = t("contractUnavailable") + e.message; });
+  .catch(e => { $("contractBody").textContent = t("contractUnavailable") + translateErr(e.message); });
 
 // --- Streaming counter, agent run, live FX quote ----------------------
 async function loadStream() {
   try {
     streamState = await api("/api/stream");
     renderStreamMeta(); tickStream();
-  } catch (e) { $("streamMeta").textContent = t("streamUnavailable") + e.message; }
+  } catch (e) { $("streamMeta").textContent = t("streamUnavailable") + translateErr(e.message); }
 }
 function renderStreamMeta() {
   const c = streamState; if (!c) { $("streamMeta").textContent = t("streamLoading"); return; }
   $("streamMeta").innerHTML =
-    `contract <a target="_blank" rel="noopener" href="${esc(c.explorer)}">${esc(c.contractId.slice(0, 12))}…</a>` +
+    `${esc(t("contractWord"))} <a target="_blank" rel="noopener" href="${esc(c.explorer)}">${esc(c.contractId.slice(0, 12))}…</a>` +
     ` · ${esc(fill(t("streamMeta"), { total: c.total, wd: c.withdrawn }))}` +
     (c.cancelled
       ? ` · ${esc(fill(t("streamCancelMeta"), { r: c.refunded }))}`
@@ -1193,15 +1307,15 @@ setInterval(loadStream, 30000);
 function renderAgent() {
   if (!agentData) { $("agentMeta").textContent = t("agentLoading"); return; }
   const a = agentData;
-  if (!a.recorded) { $("agentMeta").textContent = a.note ?? ""; return; }
+  if (!a.recorded) { $("agentMeta").textContent = t("agentNone"); return; }
   $("agentMeta").innerHTML =
     `${esc(fill(t("agentMeta"), { date: a.date, amount: a.amount, asset: a.asset, esc: a.escrowAccount.slice(0, 12) }))}` +
-    ` · setup <a target="_blank" rel="noopener" href="${explorer(a.setupTx)}">tx ${esc(a.setupTx.slice(0, 12))}…</a>` +
-    ` · release <a target="_blank" rel="noopener" href="${explorer(a.releaseTx)}">tx ${esc(a.releaseTx.slice(0, 12))}…</a>` +
+    ` · ${esc(t("setupWord"))} <a target="_blank" rel="noopener" href="${explorer(a.setupTx)}">tx ${esc(a.setupTx.slice(0, 12))}…</a>` +
+    ` · ${esc(t("releaseWord"))} <a target="_blank" rel="noopener" href="${explorer(a.releaseTx)}">tx ${esc(a.releaseTx.slice(0, 12))}…</a>` +
     ` · ${esc(t("receiptDigest"))} ${esc(a.receiptDigest.slice(0, 16))}…`;
 }
 api("/api/agent/last").then(a => { agentData = a; renderAgent(); })
-  .catch(e => { $("agentMeta").textContent = t("agentUnavailable") + e.message; });
+  .catch(e => { $("agentMeta").textContent = t("agentUnavailable") + translateErr(e.message); });
 
 function renderFx(animate = false) {
   const q = fxData; if (!q) return;
@@ -1224,7 +1338,7 @@ function renderFx(animate = false) {
   $("fxMeta").textContent =
     `1 XLM ≈ ${q.usdcPerXlm} USDC` +
     (q.idrPerXlm ? ` ≈ Rp${q.idrPerXlm.toLocaleString("id-ID")}` : "") +
-    ` · ${q.source}` + (q.idrDate ? ` · IDR ${q.idrDate}` : "");
+    ` · ${t("fxSource")}` + (q.idrDate ? ` · IDR ${q.idrDate}` : "");
 }
 async function loadFx() {
   const amount = $("fxAmount").value.trim();
@@ -1243,7 +1357,7 @@ async function loadFx() {
   } catch (e) {
     if (seq !== fxSeq) return;
     fxData = null;
-    $("fxMain").textContent = t("fxUnavailable") + e.message;
+    $("fxMain").textContent = t("fxUnavailable") + translateErr(e.message);
     $("fxMeta").textContent = "";
   }
 }
@@ -1253,6 +1367,7 @@ loadFx();
 
 // --- i18n --------------------------------------------------------------
 function applyLang() {
+  try { localStorage.setItem("vaultwork.lang", lang); } catch {}
   document.documentElement.lang = lang;
   document.title = t("title");
   document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = t(el.dataset.i18n));
@@ -1266,22 +1381,37 @@ function applyLang() {
   if (!walletAddress) $("connectWallet").textContent = t("walletB");
   else $("connectWallet").textContent =
     `${t("walletOn")} · ${walletAddress.slice(0, 6)}…${walletAddress.slice(-4)}`;
+  $("skipLink").textContent = t("skip");
+  $("langGroup").setAttribute("aria-label", t("langLabel"));
+  $("statusBarWrap").setAttribute("aria-label", t("escrowProgress"));
+  $("streamBarWrap").setAttribute("aria-label", t("streamProgress"));
+  $("paletteWrap").setAttribute("aria-label", t("paletteLabel"));
+  $("assetUsdc").textContent = t("usdcTest");
+  $("metaDesc").setAttribute("content", t("metaDesc"));
   setMode(mode);
+  renderLog();
+  if (typeof renderDash === "function") renderDash();
+  if (typeof renderDisputeMeta === "function") renderDisputeMeta();
+  if (typeof renderOpsMeta === "function") renderOpsMeta();
+  if (typeof renderTemplateMeta === "function") renderTemplateMeta();
   showStatus(); renderProof(); renderReceipt();
   renderContract(); renderStreamMeta(); tickStream(); renderAgent(); renderFx();
   if (walletAddress) refreshWalletBalances();
   if ($("paletteWrap").classList.contains("open")) renderPalette();
 }
 // --- v7: templates, dispute, dashboard, webhook, mainnet readiness ---
-let templateQueue = [];
+let templateQueue = [], disputeResult = null, mainnetReady = null, templateNextVars = null;
+function renderDisputeMeta() { if (disputeResult) $("disputeMeta").textContent = `${t(disputeResult.outcome === "release" ? "outcomeRelease" : "outcomeRefund")} → ${disputeResult.winner.slice(0, 8)}…`; }
+function renderOpsMeta() { if (mainnetReady !== null) $("opsMeta").textContent = fill(t("mainnetMeta"), { r: mainnetReady ? t("readyWord") : t("notReadyWord") }); }
+function renderTemplateMeta() { if (templateNextVars) $("templateMeta").textContent = fill(t("templateNext"), templateNextVars); }
 $("template").onchange = () => {
   const v = $("template").value;
   templateQueue = v ? v.split(",").map(Number) : [];
   if (templateQueue.length) {
     $("milestone").value = String(Math.min(templateQueue[0], 100));
     const amt = Number($("amount").value) || 0;
-    $("templateMeta").textContent = fill(t("templateNext"), { p: templateQueue[0], a: (amt * templateQueue[0] / 100).toFixed(2), asset: $("asset").value });
-  } else $("templateMeta").textContent = "";
+    templateNextVars = { p: templateQueue[0], a: (amt * templateQueue[0] / 100).toFixed(2), asset: $("asset").value }; renderTemplateMeta();
+  } else { templateNextVars = null; $("templateMeta").textContent = ""; }
 };
 async function dispute(outcome) {
   if (!escrow || !client || !arbiter) { toast(t("disputeNeed"), true); return; }
@@ -1294,10 +1424,11 @@ async function dispute(outcome) {
         amount, asset: escrow.assetSpec,
       });
       escrow.remainingStroops = 0; escrow.settled = true;
-      log(`${t("disputeDone")} (${outcome}): ${amount} ${escrow.assetCode}`, "ok", r.txHash);
-      $("disputeMeta").textContent = `${outcome} → ${r.winner.slice(0, 8)}…`;
+      const assetCode3 = escrow.assetCode;
+      log(() => `${t("disputeDone")} (${t(outcome === "release" ? "outcomeRelease" : "outcomeRefund")}): ${amount} ${assetCode3}`, "ok", r.txHash);
+      disputeResult = { outcome, winner: r.winner }; renderDisputeMeta();
       refreshButtons();
-    } catch (e) { log(`${t("rejected")}: ${e.message}`, "bad"); }
+    } catch (e) { log(() => `${t("rejected")}: ${translateErr(e.message)}`, "bad"); }
   });
 }
 $("disputeRelease").onclick = () => dispute("release");
@@ -1318,8 +1449,8 @@ function advanceTemplate() {
   if (templateQueue.length) {
     $("milestone").value = String(templateQueue[0]);
     const amt = Number($("amount").value) || 0;
-    $("templateMeta").textContent = fill(t("templateNext"), { p: templateQueue[0], a: (amt * templateQueue[0] / 100).toFixed(2), asset: $("asset").value });
-  } else $("templateMeta").textContent = "";
+    templateNextVars = { p: templateQueue[0], a: (amt * templateQueue[0] / 100).toFixed(2), asset: $("asset").value }; renderTemplateMeta();
+  } else { templateNextVars = null; $("templateMeta").textContent = ""; }
 }
 }
 function renderDash() {
@@ -1339,16 +1470,14 @@ $("dashClear").onclick = () => { try { localStorage.removeItem(DASH_KEY); } catc
 $("webhookTest").onclick = () => withBusy(async () => {
   try {
     const r = await api("/api/webhooks/test", { url: $("webhookUrl").value.trim(), escrow: escrow?.escrowAccount ?? null });
-    log(`${t("webhookOk")}: ${r.host} HTTP ${r.status}`, r.delivered ? "ok" : "bad");
-  } catch (e) { log(`${t("webhookFail")}: ${e.message}`, "bad"); }
+    log(() => `${t("webhookOk")}: ${r.host} HTTP ${r.status}`, r.delivered ? "ok" : "bad");
+  } catch (e) { log(() => `${t("webhookFail")}: ${translateErr(e.message)}`, "bad"); }
 });
-api("/api/mainnet/readiness").then((r) => {
-  $("opsMeta").textContent = fill(t("mainnetMeta"), { r: r.ready ? "ready" : "not ready" });
-}).catch(() => {});
+api("/api/mainnet/readiness").then((r) => { mainnetReady = !!r.ready; renderOpsMeta(); }).catch(() => {});
 renderDash();
 
 applyLang();
-log(t("logStart"));
+log(() => t("logStart"));
 refreshButtons();
 
 // --- Command palette, scrollspy, reveal --------------------------------
