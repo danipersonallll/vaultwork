@@ -368,7 +368,7 @@
       <select id="template"><option value="">—</option><option value="50,30,20">50 / 30 / 20</option><option value="30,70">30 / 70</option><option value="34,33,33">34 / 33 / 33</option><option value="25,25,25,25">25 × 4</option></select>
       <p class="mono" id="templateMeta"></p>
       <select id="milestone"><option value="50">50%</option><option value="30">30%</option>
-        <option value="20">20%</option><option value="100">100%</option></select>
+        <option value="20">20%</option><option value="70">70%</option><option value="34">34%</option><option value="33">33%</option><option value="25">25%</option><option value="100">100%</option></select>
       <div class="btn-stack">
         <button class="act mint" id="release" disabled data-i18n="releaseB"></button>
         <button class="act secondary" id="refund" disabled data-i18n="refundB"></button>
@@ -926,6 +926,7 @@ async function settleApproval(kind) {
       if (escrow.remainingStroops <= 0) { escrow.remainingStroops = 0; escrow.settled = true; }
       log(`${kind === "release" ? t("released") : t("refunded")} ${amount} ${escrow.assetCode}`, "ok", r.txHash);
       showStatus(); showReceipt(r.txHash); refreshProof(); refreshWalletBalances();
+      if (kind === "release" && typeof advanceTemplate === "function") advanceTemplate();
     } catch (err) { log(`${t("rejected")}: ${err.message}`, "bad"); }
   });
 }
@@ -1311,6 +1312,15 @@ function saveDashboard() {
   list.unshift({ id: escrow.escrowAccount, amount: escrow.amount, asset: escrow.assetCode, at: new Date().toISOString() });
   try { localStorage.setItem(DASH_KEY, JSON.stringify(list.slice(0, 20))); } catch {}
   renderDash();
+function advanceTemplate() {
+  if (!templateQueue.length) return;
+  templateQueue.shift();
+  if (templateQueue.length) {
+    $("milestone").value = String(templateQueue[0]);
+    const amt = Number($("amount").value) || 0;
+    $("templateMeta").textContent = fill(t("templateNext"), { p: templateQueue[0], a: (amt * templateQueue[0] / 100).toFixed(2), asset: $("asset").value });
+  } else $("templateMeta").textContent = "";
+}
 }
 function renderDash() {
   const el = $("dashList"); if (!el) return;
