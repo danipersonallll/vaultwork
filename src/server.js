@@ -55,6 +55,7 @@ import {
   anchorEvidence, buildEvidenceTxXdr, buildTrustlineTxXdr,
   buildWalletEscrowTx, fundWallet, getAnchoredEvidence,
 } from "./wallet.js";
+import { MILESTONE_TEMPLATES, templateSplit, splitMilestones, validateDispute, mainnetReadiness, deliverWebhook } from "./v7.js";
 
 const app = express();
 app.disable("x-powered-by");
@@ -135,9 +136,9 @@ async function usdcAsset() {
 }
 
 app.get("/api/health", wrap(async () => ({
-  ok: true, version: 6, network: "testnet",
+  ok: true, version: 7, network: "testnet",
   modes: ["time-lock", "approval", "soroban-contract", "streaming"], usdcMode: usdc.mode,
-  features: ["wallet-client-escrow", "evidence-anchoring", "proof-links", "receipts", "agent-api", "live-fx"],
+  features: ["wallet-client-escrow", "evidence-anchoring", "proof-links", "receipts", "agent-api", "live-fx", "dispute-flow", "milestone-templates", "escrow-dashboard", "webhook", "mainnet-readiness"],
   sorobanContract: ESCROW_CONTRACT_ID, streamingContract: STREAMING_CONTRACT_ID,
 })));
 
@@ -353,6 +354,41 @@ app.post("/api/escrows/multisig/:account/release", wrap(async (req) =>
     asset: req.body.asset,
   })));
 
+
+// --- v7: templates, dispute, webhook, mainnet readiness ---------------
+app.get("/api/templates", wrap(async () => ({ templates: MILESTONE_TEMPLATES })));
+app.post("/api/templates/split", wrap(async (req) =>
+  req.body.template ? templateSplit(req.body.template, req.body.amount)
+    : { milestones: splitMilestones(req.body.amount, req.body.percents) }));
+app.get("/api/mainnet/readiness", wrap(async () => mainnetReadiness()));
+app.post("/api/webhooks/test", rateLimit, wrap(async (req) => {
+  if (!req.body.url) throw new Error("Pass url (https public host)");
+  return deliverWebhook(req.body.url, { event: "webhook.test", escrow: req.body.escrow ?? null, at: new Date().toISOString() });
+}));
+// Dispute resolution: arbiter + winning party settle. Parties are
+// verified against the escrow's on-chain signer set; destination is
+// forced to the winner. Body: { outcome, parties:{client,freelancer,
+// arbiter}, signerSecrets:[arbiter, party], amount, asset? }
+app.post("/api/escrows/multisig/:account/dispute/resolve", wrap(async (req) => {
+  const { outcome, parties, signerSecrets, amount, asset } = req.body;
+  if (!parties?.client || !parties?.freelancer || !parties?.arbiter)
+    throw new Error("Pass parties {client, freelancer, arbiter}");
+  const escrow = await getMultisigEscrow(req.params.account);
+  if (!escrow) throw notFound("Escrow account not found on testnet");
+  const signerKeys = new Set(escrow.signers.filter((x) => x.weight > 0).map((x) => x.key));
+  for (const role of ["client", "freelancer", "arbiter"])
+    if (!signerKeys.has(parties[role])) throw new Error(`${role} is not a signer of this escrow`);
+  const { winner } = validateDispute({ outcome, destination: outcome === "release" ? parties.freelancer : parties.client, parties });
+  if (!Array.isArray(signerSecrets) || signerSecrets.length !== 2)
+    throw new Error("signerSecrets must be [arbiterSecret, partySecret]");
+  const signerPks = signerSecrets.map((x, i) => secretKeypair(x, `signerSecrets[${i}]`).publicKey());
+  if (!signerPks.includes(parties.arbiter)) throw new Error("dispute resolution must be co-signed by the arbiter");
+  const party = outcome === "release" ? parties.freelancer : parties.client;
+  if (!signerPks.includes(party)) throw new Error(`dispute ${outcome} must be co-signed by the ${outcome === "release" ? "freelancer" : "client"}`);
+  const settled = await releaseMultisig({ escrowAccount: req.params.account, signerSecrets, destination: winner, amount, asset });
+  return { dispute: outcome, winner, ...settled, receiptPath: `/api/receipt/${settled.txHash}` };
+}));
+
 // JSON 404 for unknown API routes (agents parse JSON, not HTML).
 app.use("/api", (req, res) => res.status(404).json({ error: `Unknown API route: ${req.method} ${req.path}` }));
 // JSON error handler: malformed JSON / oversized bodies must not leak
@@ -375,5 +411,5 @@ const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolv
 if (isMain) {
   const port = process.env.PORT ?? 3000;
   app.listen(port, "0.0.0.0", () =>
-    console.log(`VaultWork v6 on http://0.0.0.0:${port} (Stellar testnet, USDC mode: ${usdc.mode})`));
+    console.log(`VaultWork v7 on http://0.0.0.0:${port} (Stellar testnet, USDC mode: ${usdc.mode})`));
 }

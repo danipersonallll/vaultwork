@@ -6,7 +6,8 @@
 <title id="docTitle">VaultWork — escrow that protects freelancers</title>
 <meta name="description" content="Milestone escrow on Stellar that protects freelancers: 2-of-3 multisig, time-lock, Soroban contract and per-second streaming.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23c9a45c'/%3E%3Ctext x='50' y='70' font-size='58' font-family='sans-serif' font-weight='800' text-anchor='middle' fill='%23171204'%3EV%3C/text%3E%3C/svg%3E">
-<noscript><style>.reveal{opacity:1!important;transform:none!important}</style></noscript>
+<noscript><style>.reveal{opacity:1!important;transform:none!important}:focus-visible{outline:2px solid var(--accent,#c9a227);outline-offset:2px}.skip{position:absolute;left:-9999px}.skip:focus{left:8px;top:8px;z-index:99;background:#111;color:#fff;padding:8px 12px;border-radius:6px}
+</style></noscript>
 <style>
   /* VaultWork design system v3 — Linear craft: near-black canvas, hairline
      borders, dense precise type, one sparing brass accent, fast subtle motion.
@@ -275,6 +276,7 @@
 </style>
 </head>
 <body>
+<a class="skip" href="#sec-escrow">Skip to escrow</a>
 <div class="shell">
   <aside class="side">
     <div class="brand"><span class="mark">V</span><b>VaultWork</b></div>
@@ -362,6 +364,9 @@
       <h2 data-i18n="releaseH"></h2>
       <p class="how" data-i18n="releaseD"></p>
       <label for="milestone" data-i18n="milestoneL"></label>
+      <label for="template" data-i18n="templateL"></label>
+      <select id="template"><option value="">—</option><option value="50,30,20">50 / 30 / 20</option><option value="30,70">30 / 70</option><option value="34,33,33">34 / 33 / 33</option><option value="25,25,25,25">25 × 4</option></select>
+      <p class="mono" id="templateMeta"></p>
       <select id="milestone"><option value="50">50%</option><option value="30">30%</option>
         <option value="20">20%</option><option value="100">100%</option></select>
       <div class="btn-stack">
@@ -411,6 +416,30 @@
     <p class="mono" id="evidenceMeta"></p>
   </section>
 
+
+  <section class="status show reveal" id="disputeCard">
+    <h2 data-i18n="disputeH"></h2>
+    <p class="how" data-i18n="disputeD"></p>
+    <div class="btnrow">
+      <button class="act secondary" id="disputeRelease" disabled data-i18n="disputeReleaseB"></button>
+      <button class="act secondary" id="disputeRefund" disabled data-i18n="disputeRefundB"></button>
+    </div>
+    <p class="mono" id="disputeMeta"></p>
+  </section>
+  <section class="status show reveal" id="dashCard">
+    <h2 data-i18n="dashH"></h2>
+    <p class="how" data-i18n="dashD"></p>
+    <div id="dashList" class="mono"></div>
+    <button class="act secondary" id="dashClear" data-i18n="dashClearB"></button>
+  </section>
+  <section class="status show reveal" id="opsCard">
+    <h2 data-i18n="opsH"></h2>
+    <p class="how" data-i18n="opsD"></p>
+    <label for="webhookUrl" data-i18n="webhookL"></label>
+    <input id="webhookUrl" type="url" inputmode="url" placeholder="https://example.com/hook" autocomplete="off">
+    <button class="act secondary" id="webhookTest" data-i18n="webhookB"></button>
+    <p class="mono" id="opsMeta"></p>
+  </section>
   <h2 class="seclabel"><span data-i18n="onchain"></span> <span class="count">Soroban</span></h2>
   <section class="status show reveal" id="contractCard">
     <h2><span data-i18n="contractH"></span> <span class="tagpill"><i></i><span data-i18n="liveTestnet"></span></span></h2>
@@ -560,6 +589,15 @@ const T = {
     grpAction: "Action", grpMode: "Mode", grpNavigate: "Navigate",
     escrowAccount: "escrow account", balanceId: "balance",
     clientL: "client", freelancerL: "freelancer", arbiterL: "arbiter",
+    templateL: "Milestone template", templateNext: "Next milestone: {p}% = {a} {asset}",
+    disputeH: "Dispute — arbiter settles it", disputeD: "Client refuses to approve, or freelancer ghosts? The arbiter co-signs with the winning party. Destination is forced to the winner — the arbiter can never pay themselves. Anchor delivery evidence above first.",
+    disputeReleaseB: "Arbiter: freelancer wins (release)", disputeRefundB: "Arbiter: client wins (refund)",
+    disputeDone: "Dispute settled by arbiter", disputeNeed: "Lock an approval escrow with demo accounts first.",
+    dashH: "Your escrows", dashD: "Escrows you lock in this browser, with proof links. Stored locally only — the funds live on Stellar, not here.",
+    dashEmpty: "No escrows yet — lock one above.", dashClearB: "Clear list", dashProof: "proof",
+    opsH: "Webhooks + mainnet readiness", opsD: "Send a test webhook (https public hosts only, private IPs rejected) and check the mainnet config dry-run — validated, never enabled in this testnet build.",
+    webhookL: "Webhook URL", webhookB: "Send test webhook", webhookOk: "Webhook delivered", webhookFail: "Webhook rejected",
+    mainnetMeta: "Mainnet readiness (dry-run): {r} · enabled: no (testnet only)",
   },
   id: {
     title: "VaultWork — escrow yang melindungi freelancer",
@@ -660,6 +698,15 @@ const T = {
     grpAction: "Aksi", grpMode: "Mode", grpNavigate: "Navigasi",
     escrowAccount: "akun escrow", balanceId: "balance",
     clientL: "klien", freelancerL: "freelancer", arbiterL: "arbiter",
+    templateL: "Template milestone", templateNext: "Milestone berikutnya: {p}% = {a} {asset}",
+    disputeH: "Sengketa — arbiter yang mutusin", disputeD: "Klien nolak approve, atau freelancer kabur? Arbiter co-sign bareng pihak yang menang. Tujuan dana dipaksa ke pemenang — arbiter nggak bisa bayar diri sendiri. Anchor bukti pengiriman di atas dulu.",
+    disputeReleaseB: "Arbiter: freelancer menang (cairkan)", disputeRefundB: "Arbiter: klien menang (refund)",
+    disputeDone: "Sengketa diputus arbiter", disputeNeed: "Kunci escrow approval pakai akun demo dulu.",
+    dashH: "Escrow lu", dashD: "Escrow yang lu kunci di browser ini, lengkap link buktinya. Kesimpan lokal aja — dananya hidup di Stellar, bukan di sini.",
+    dashEmpty: "Belum ada escrow — kunci satu di atas.", dashClearB: "Bersihkan daftar", dashProof: "bukti",
+    opsH: "Webhook + kesiapan mainnet", opsD: "Kirim webhook tes (cuma host publik https, IP privat ditolak) dan cek dry-run config mainnet — tervalidasi, nggak pernah diaktifkan di build testnet ini.",
+    webhookL: "URL webhook", webhookB: "Kirim webhook tes", webhookOk: "Webhook terkirim", webhookFail: "Webhook ditolak",
+    mainnetMeta: "Kesiapan mainnet (dry-run): {r} · aktif: tidak (khusus testnet)",
   },
 };
 let lang = "en", mode = "approval";
@@ -735,6 +782,9 @@ function refreshButtons() {
   $("walletLock").disabled = busy || mode !== "approval" || !walletAddress || !walletTestnet || !freelancer;
   $("walletFund").disabled = busy || !walletAddress;
   $("anchorEvidence").disabled = busy || !live || !freelancer;
+  const disp = appr && client && arbiter && !escrow?.clientIsWallet;
+  $("disputeRelease").disabled = $("disputeRefund").disabled = busy || !disp;
+  saveDashboard();
 }
 async function withBusy(fn) {
   if (busy) return;
@@ -755,7 +805,8 @@ function setMode(m) {
 }
 $("tabApproval").onclick = () => setMode("approval");
 $("tabTimelock").onclick = () => setMode("timelock");
-$("langEn").onclick = () => { lang = "en"; applyLang(); };
+$("langEn").onclick = () => { lang = "en"; 
+applyLang(); };
 $("langId").onclick = () => { lang = "id"; applyLang(); };
 
 function showStatus() {
@@ -1220,6 +1271,72 @@ function applyLang() {
   if (walletAddress) refreshWalletBalances();
   if ($("paletteWrap").classList.contains("open")) renderPalette();
 }
+// --- v7: templates, dispute, dashboard, webhook, mainnet readiness ---
+let templateQueue = [];
+$("template").onchange = () => {
+  const v = $("template").value;
+  templateQueue = v ? v.split(",").map(Number) : [];
+  if (templateQueue.length) {
+    $("milestone").value = String(Math.min(templateQueue[0], 100));
+    const amt = Number($("amount").value) || 0;
+    $("templateMeta").textContent = fill(t("templateNext"), { p: templateQueue[0], a: (amt * templateQueue[0] / 100).toFixed(2), asset: $("asset").value });
+  } else $("templateMeta").textContent = "";
+};
+async function dispute(outcome) {
+  if (!escrow || !client || !arbiter) { toast(t("disputeNeed"), true); return; }
+  await withBusy(async () => {
+    try {
+      const amount = fromStroops(escrow.remainingStroops);
+      const r = await api(`/api/escrows/multisig/${escrow.escrowAccount}/dispute/resolve`, {
+        outcome, parties: { client: client.publicKey, freelancer: freelancer.publicKey, arbiter: arbiter.publicKey },
+        signerSecrets: [arbiter.secret, outcome === "release" ? freelancer.secret : client.secret],
+        amount, asset: escrow.assetSpec,
+      });
+      escrow.remainingStroops = 0; escrow.settled = true;
+      log(`${t("disputeDone")} (${outcome}): ${amount} ${escrow.assetCode}`, "ok", r.txHash);
+      $("disputeMeta").textContent = `${outcome} → ${r.winner.slice(0, 8)}…`;
+      refreshButtons();
+    } catch (e) { log(`${t("rejected")}: ${e.message}`, "bad"); }
+  });
+}
+$("disputeRelease").onclick = () => dispute("release");
+$("disputeRefund").onclick = () => dispute("refund");
+const DASH_KEY = "vaultwork.escrows.v1";
+let dashSavedId = null;
+function dashLoad() { try { return JSON.parse(localStorage.getItem(DASH_KEY)) || []; } catch { return []; } }
+function saveDashboard() {
+  if (!escrow?.escrowAccount || dashSavedId === escrow.escrowAccount) { renderDash(); return; }
+  dashSavedId = escrow.escrowAccount;
+  const list = dashLoad().filter((x) => x.id !== escrow.escrowAccount);
+  list.unshift({ id: escrow.escrowAccount, amount: escrow.amount, asset: escrow.assetCode, at: new Date().toISOString() });
+  try { localStorage.setItem(DASH_KEY, JSON.stringify(list.slice(0, 20))); } catch {}
+  renderDash();
+}
+function renderDash() {
+  const el = $("dashList"); if (!el) return;
+  const list = dashLoad();
+  el.replaceChildren();
+  if (!list.length) { el.textContent = t("dashEmpty"); return; }
+  for (const x of list) {
+    const p = document.createElement("p");
+    p.appendChild(document.createTextNode(`${x.amount} ${x.asset} · ${x.id.slice(0, 8)}… · `));
+    const a = document.createElement("a");
+    a.href = `/?escrow=${encodeURIComponent(x.id)}`; a.textContent = t("dashProof");
+    p.appendChild(a); el.appendChild(p);
+  }
+}
+$("dashClear").onclick = () => { try { localStorage.removeItem(DASH_KEY); } catch {} dashSavedId = null; renderDash(); };
+$("webhookTest").onclick = () => withBusy(async () => {
+  try {
+    const r = await api("/api/webhooks/test", { url: $("webhookUrl").value.trim(), escrow: escrow?.escrowAccount ?? null });
+    log(`${t("webhookOk")}: ${r.host} HTTP ${r.status}`, r.delivered ? "ok" : "bad");
+  } catch (e) { log(`${t("webhookFail")}: ${e.message}`, "bad"); }
+});
+api("/api/mainnet/readiness").then((r) => {
+  $("opsMeta").textContent = fill(t("mainnetMeta"), { r: r.ready ? "ready" : "not ready" });
+}).catch(() => {});
+renderDash();
+
 applyLang();
 log(t("logStart"));
 refreshButtons();

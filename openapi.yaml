@@ -307,6 +307,16 @@ paths:
       parameters:
         - { name: account, in: path, required: true, schema: { type: string } }
       responses: { "200": { description: "{account, evidenceHash}" }, "404": { description: "JSON {error}" } }
+  /api/templates:
+    get: { summary: Milestone templates, responses: { "200": { description: "{templates[]}" } } }
+  /api/templates/split:
+    post: { summary: Stroop-exact milestone split (template or percents), responses: { "200": { description: "{milestones[]}" }, "400": { description: "JSON {error}" } } }
+  /api/mainnet/readiness:
+    get: { summary: Mainnet config dry-run (validated, NOT enabled), responses: { "200": { description: "{ready, enabled:false, checks[]}" } } }
+  /api/webhooks/test:
+    post: { summary: SSRF-safe webhook test delivery (https public host only), responses: { "200": { description: "{delivered, status, host}" }, "400": { description: "JSON {error}" } } }
+  /api/escrows/multisig/{account}/dispute/resolve:
+    post: { summary: Arbiter dispute resolution (arbiter + winner co-sign, destination forced to winner), responses: { "200": { description: "{dispute, winner, txHash}" }, "400": { description: "JSON {error}" } } }
 components:
   schemas:
     Asset:

@@ -136,14 +136,29 @@ both contracts in one command.
   wallet-co-signed 60 USDC milestone with proof link + receipt,
   time-lock claims/reclaims, Circle USDC trustline, and the rejected
   single-signer theft attempt.
-- 37 Node unit tests + 8+8 Soroban contract tests + live smoke
-  scripts (`npm run smoke:v2`, `smoke:v3`, `smoke:v6`) that re-run the
+- 41 Node unit tests + 8+8 Soroban contract tests + live smoke
+  scripts (`npm run smoke:v2`, `smoke:v3`, `smoke:v6`, `smoke:v7`) that re-run the
   whole lifecycle against testnet, `npm run verify` for one-command
   live checks, plus the autonomous agent-hire run.
 - v6 wallet-client proof: atomic 100 XLM escrow lock tx `5c06b253…`,
   wallet-only release rejected (`tx_bad_auth`), evidence anchor tx
   `e89c1b51…`, 60 XLM wallet+freelancer release, 40 XLM wallet+arbiter
   refund, 250 USDC wallet-locked escrow — full hashes in DEMO.md.
+
+- **Dispute flow + product polish (v7)** — full arbiter dispute UX/API:
+  arbiter co-signs with the winning party, destination forced to the
+  winner (arbiter can never pay themselves), wrong-party co-sign
+  rejected. Proven both outcomes on testnet: freelancer-wins release
+  tx `fdb670b0…`, client-wins refund tx `8f1b54ad…` (`npm run smoke:v7`).
+  Plus milestone templates (50/30/20, 30/70, thirds, quarters,
+  stroop-exact), escrow dashboard with proof links, SSRF-safe webhook
+  delivery (https public hosts only), and a mainnet-readiness dry-run
+  (config validated, not enabled, no mainnet tx).
+- **Why Stellar, sourced:** Fiverr freelancers earn 80% of the purchase
+  amount with a 14-day clearing period; Stellar's minimum inclusion fee
+  is 100 stroops (0.00001 XLM) per operation and ledgers close ~every
+  5 seconds. Grand View Research values freelance platforms at
+  USD 6.4B (2025) → USD 24.2B (2033). Sources linked in README.
 
 ### Honest limitations
 

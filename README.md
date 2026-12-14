@@ -4,7 +4,7 @@
 
 ![VaultWork demo UI](docs/ui-desktop.png)
 
-*Verify it yourself in one command: `npm run verify` — checks the live demo, both Soroban contracts, streaming vesting ticking, FX quote and agent run. Full lifecycle proof: `npm run smoke:v6`.*
+*Verify it yourself in one command: `npm run verify` — checks the live demo, both Soroban contracts, streaming vesting ticking, FX quote and agent run. Full lifecycle proof: `npm run smoke:v6` / `npm run smoke:v7`.*
 
 **The problem.** Freelancers and microtask workers — especially in
 Indonesia and other emerging markets — routinely deliver work and then
@@ -141,6 +141,33 @@ curl -s -X POST localhost:3000/api/escrows/multisig/G.../release \
   "asset": {"code": "USDC", "issuer": "G..."}}'
 ```
 
+## Why this, why Stellar (sourced numbers)
+
+| | Platform escrow today | VaultWork on Stellar |
+|---|---|---|
+| Freelancer fee | Fiverr: you earn 80% of the purchase amount — a flat 20% cut, incl. extras/tips ([Fiverr Help](https://help.fiverr.com/hc/en-us/articles/9234443621137-Your-earnings-page)). Upwork: variable freelancer service fee per contract (0–15% range reported since May 2025; Direct Contracts 5%, 0% with Freelancer Plus — [Upwork Support](https://support.upwork.com/hc/en-us/articles/360025040794-Direct-Contracts-bring-a-client-to-Upwork)) | No platform cut in the escrow itself; Stellar inclusion fee minimum is 100 stroops = 0.00001 XLM per operation ([Stellar docs](https://developers.stellar.org/docs/learn/fundamentals/fees-resource-limits-metering)) |
+| Payout wait | Fiverr funds clear after a 14-day clearing period (7 for Pro/Top Rated/Seller Plus) ([Fiverr Help](https://help.fiverr.com/hc/en-us/articles/34069565843985-How-Fiverr-works-for-freelancers)) | Release settles when the ledger closes — ledgers close ~every 5 seconds ([Stellar docs](https://developers.stellar.org/docs/data/analytics/hubble/data-catalog/data-dictionary/bronze/history-ledgers)) |
+| Who holds funds | The platform, under its terms | Nobody alone: 2-of-3 multisig / claim predicates / Soroban contract, enforced by the ledger |
+| Proof before work | Screenshot / platform UI | Shareable proof-of-funds link read live from Horizon |
+| Dispute evidence | Platform chat logs | SHA-256 delivery fingerprint anchored on-chain, recomputable by anyone |
+
+Market: Grand View Research values the global freelance platforms
+market at USD 6.4 billion in 2025, projected USD 24.2 billion by 2033
+(18.6% CAGR 2026–2033) —
+[Grand View Research](https://www.grandviewresearch.com/industry-analysis/freelance-platforms-market-report).
+Estimates vary by methodology; we cite one source rather than cherry-pick.
+VaultWork does not need to beat the marketplaces at matching — it is the
+trust layer for gigs that already happen off-platform (DMs, referrals,
+agents hiring humans), where today there is no escrow at all.
+
+**v7 additions:** full dispute flow in UI + API (arbiter co-signs with
+the winner, destination forced to the winner, proven both outcomes on
+testnet — `npm run smoke:v7`), milestone templates (50/30/20, 30/70,
+thirds, quarters; stroop-exact splits), escrow dashboard (local list +
+proof links), SSRF-safe webhook test delivery (https public hosts only),
+and a mainnet-readiness dry-run (`GET /api/mainnet/readiness` — config
+validated, **not enabled**, no mainnet transaction sent).
+
 ## Why VaultWork wins
 
 Naive escrow demos lock funds and show a balance. VaultWork closes the
@@ -179,7 +206,7 @@ npm run smoke        # v1 live proof: time-lock create/claim + reclaim
 npm run smoke:v2     # v2 live proof: multisig + USDC + milestones
 npm run smoke:v3     # v3 live proof: wallet-sign XDR flow, proof links,
                      # receipts, Circle USDC trustline (boots the server)
-npm run smoke:v6     # v6 live proof: wallet-as-client atomic escrow (XLM+USDC),
+npm run smoke:v6` / `npm run smoke:v7     # v6 live proof: wallet-as-client atomic escrow (XLM+USDC),
                      # evidence anchoring, solo-release rejection
 npm run verify       # one-command judge check of the LIVE demo (read-only)
 USDC_ISSUER=demo npm start   # zero-account demo dollars
