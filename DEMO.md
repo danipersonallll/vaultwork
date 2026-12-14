@@ -194,3 +194,33 @@ path finding, read-only and labeled (testnet books quoted a fantasy
 237 USDC per 100 XLM, so they are not used); USD→IDR 18,391 from the
 ECB reference rate via frankfurter.dev (dated 2026-12-11). No
 mainnet transaction is sent.
+
+### v6 — real wallet as client + evidence anchoring (2026-12-14)
+
+`node scripts/smoke-v6.js` — a locally generated keypair plays the
+Freighter wallet (signs locally, exactly what Freighter does on-device):
+
+- Wallet `GAJWUZBENUYU2U2WQ6KU4HTQLPMSVZCEPOIEYVBNT5YWLNN2RHAN3OO5`
+  Friendbot-funded via `POST /api/wallet/fund` (10,000 testnet XLM).
+- **Atomic wallet-client escrow** `GCRUL6WD43NJ6JWWNGNFFNETUN6DVQIGHAVLSRJF2AVRV66N7UZ7RJBH`:
+  one tx creates + locks down (2-of-3, master weight 0) + funds 100 XLM,
+  pre-signed by the escrow master key, co-signed by the wallet —
+  lock tx `5c06b2539a02fbc950a4632ff9b8ec7d61dde707b875cc458fc3af90532976db`.
+  Proof link showed 100.0000000 XLM locked.
+- **Wallet-only release rejected** by the ledger (`tx_bad_auth`).
+- **Evidence anchored**: freelancer anchored SHA-256
+  `a14a73b6e85ec064870eac76c06523262cfa6e87429b391290d775831309436e`
+  (delivery note bound to the escrow) tx
+  `e89c1b513c6a84a168b872fd945ef3bac777fdf978c2fab1f718814f1d4cef27`;
+  read back from the account data entry and matched.
+- **Release 60 XLM** wallet + freelancer tx
+  `916f3b4173d91b86517863ab99069ac76d7ba3fd14aba0c982906edfc767737e`
+  (reputation receipt verified); **refund 40 XLM** wallet + arbiter tx
+  `edf8d7d8e02a723d72baea2b34734721d08e64f3d12ad94d01e195c00442aaf5`;
+  proof then `settled`.
+- **Wallet USDC path**: trustline XDR signed by wallet tx
+  `1f4953d8c5e1046c6ad182d21e2b0360876e2086902e6f7626b02bf93cab0d0d`,
+  demo USDC issued to the wallet, **250 USDC wallet-locked escrow**
+  `GCOLK57YJ3UXOCJLHIKRO5VYTXJAHKBW55TVER7JUDQORAXRS77QYZTR` tx
+  `5b7b4f91ddf59c83d52e254ae50c41e52b1a8c9cb0a891f5de1f1d4b76938be6`,
+  proof showed 250.0000000 USDC locked.

@@ -352,6 +352,9 @@
         </div>
       </div>
       <button class="act" id="mkEscrow" disabled data-i18n="lockB"></button>
+      <button class="act secondary" id="walletLock" disabled data-i18n="walletLockB"></button>
+      <button class="act secondary" id="walletFund" disabled data-i18n="walletFundB"></button>
+      <p class="how" data-i18n="walletLockD"></p>
       <p class="mono" id="escrowInfo"></p>
     </section>
 
@@ -398,6 +401,14 @@
     <p class="how" id="receiptBody"></p>
     <p class="mono" id="receiptMeta"></p>
     <button class="act secondary" id="dlReceipt" data-i18n="dlB"></button>
+  </section>
+
+  <section class="status" id="evidenceCard">
+    <h2 data-i18n="evidenceH"></h2>
+    <p class="how" data-i18n="evidenceD"></p>
+    <input id="evidenceText" data-i18n-ph="evidencePh" autocomplete="off">
+    <button class="act secondary" id="anchorEvidence" disabled data-i18n="evidenceB"></button>
+    <p class="mono" id="evidenceMeta"></p>
   </section>
 
   <h2 class="seclabel"><span data-i18n="onchain"></span> <span class="count">Soroban</span></h2>
@@ -490,6 +501,18 @@ const T = {
     walletBad: "Wallet did not return a valid address.",
     walletReleaseB: "Co-sign release with Freighter (client) + freelancer",
     walletClaimB: "Claim with Freighter (connected wallet signs)",
+    walletLockB: "Lock with Freighter — you are the client",
+    walletFundB: "Fund my wallet (Friendbot testnet)",
+    walletLockD: "Connect Freighter and you become the client: one atomic transaction creates + locks + funds the escrow, signed in your wallet. Demo freelancer/arbiter still co-sign release/refund. Approval mode only.",
+    walletFunded: "Wallet funded by Friendbot (testnet XLM).",
+    walletLocked: "Escrow locked by your wallet in one atomic transaction. You are the client signer — release/refund co-sign in Freighter.",
+    needParties: "Create the demo accounts first (freelancer + arbiter), then lock with your wallet.",
+    evidenceH: "Delivery evidence — anchored on-chain",
+    evidenceD: "The freelancer anchors a SHA-256 fingerprint of the delivery (file hash, link, note) bound to this escrow. The evidence stays off-chain; anyone can recompute the hash and check it against the ledger timestamp — dispute-proof.",
+    evidencePh: "e.g. delivered landing-v1.zip sha256:9f2c…",
+    evidenceB: "Anchor evidence fingerprint",
+    evidenceDone: "Evidence fingerprint anchored on-chain",
+    evidenceNeed: "Lock an escrow and type the evidence first.",
     proofH: "Proof of funds — share this link", copyB: "Copy proof link",
     copied: "Proof link copied.", copyFail: "Copy failed — the link is in the proof card.",
     noProof: "Lock an escrow first — then its proof link can be copied.",
@@ -528,6 +551,7 @@ const T = {
     palEmpty: "No commands match",
     cmdAccounts: "Create 3 demo accounts", cmdLock: "Lock escrow", cmdFx: "Quote live FX rate",
     cmdCopy: "Copy proof-of-funds link", cmdWallet: "Connect Freighter wallet",
+    cmdWalletLock: "Lock escrow with Freighter (you are the client)",
     cmdApproval: "Approval mode · 2-of-3 multisig", cmdTimelock: "Time-lock mode · claimable balance",
     cmdLang: "Toggle language EN / ID",
     cmdGoEscrow: "Go to Escrow", cmdGoContract: "Go to Soroban contract",
@@ -577,6 +601,18 @@ const T = {
     walletBad: "Wallet tidak mengembalikan alamat yang valid.",
     walletReleaseB: "Co-sign cairkan pakai Freighter (klien) + freelancer",
     walletClaimB: "Claim pakai Freighter (wallet terhubung yang tanda tangan)",
+    walletLockB: "Kunci pakai Freighter — lu kliennya",
+    walletFundB: "Danai wallet gue (Friendbot testnet)",
+    walletLockD: "Hubungkan Freighter dan lu jadi kliennya: satu transaksi atomik membuat + mengunci + mendanai escrow, ditandatangani di wallet lu. Freelancer/arbiter demo tetap co-sign pencairan/refund. Khusus mode approval.",
+    walletFunded: "Wallet terdanai Friendbot (XLM testnet).",
+    walletLocked: "Escrow terkunci pakai wallet lu dalam satu transaksi atomik. Lu signer kliennya — pencairan/refund co-sign di Freighter.",
+    needParties: "Buat akun demo dulu (freelancer + arbiter), baru kunci pakai wallet lu.",
+    evidenceH: "Bukti hasil kerja — ter-anchor on-chain",
+    evidenceD: "Freelancer meng-anchor sidik jari SHA-256 dari hasil kerja (hash file, link, catatan) yang terikat ke escrow ini. Buktinya tetap off-chain; siapa pun bisa menghitung ulang hash-nya dan mencocokkan dengan timestamp ledger — anti sengketa.",
+    evidencePh: "mis. terkirim landing-v1.zip sha256:9f2c…",
+    evidenceB: "Anchor sidik jari bukti",
+    evidenceDone: "Sidik jari bukti ter-anchor on-chain",
+    evidenceNeed: "Kunci escrow dan ketik buktinya dulu.",
     proofH: "Bukti dana — bagikan link ini", copyB: "Salin link bukti",
     copied: "Link bukti tersalin.", copyFail: "Gagal menyalin — link-nya ada di kartu bukti.",
     noProof: "Kunci escrow dulu — baru link buktinya bisa disalin.",
@@ -615,6 +651,7 @@ const T = {
     palEmpty: "Tidak ada perintah yang cocok",
     cmdAccounts: "Buat 3 akun demo", cmdLock: "Kunci escrow", cmdFx: "Quote kurs live",
     cmdCopy: "Salin link bukti dana", cmdWallet: "Hubungkan wallet Freighter",
+    cmdWalletLock: "Kunci escrow pakai Freighter (lu kliennya)",
     cmdApproval: "Mode approval · multisig 2-of-3", cmdTimelock: "Mode time-lock · claimable balance",
     cmdLang: "Ganti bahasa EN / ID",
     cmdGoEscrow: "Ke Escrow", cmdGoContract: "Ke kontrak Soroban",
@@ -690,11 +727,14 @@ function refreshButtons() {
   $("mkEscrow").disabled = busy || !client;
   const appr = live && escrow.mode === "approval" && escrow.remainingStroops > 0;
   $("release").disabled = $("refund").disabled = $("solo").disabled = busy || !appr;
-  $("walletRelease").disabled = busy || !appr || !walletAddress || !walletTestnet;
+  $("walletRelease").disabled = busy || !appr || !walletAddress || !walletTestnet || !escrow?.clientIsWallet;
   const tl = live && escrow.mode === "timelock";
   $("claim").disabled = $("reclaim").disabled = busy || !tl;
   $("walletClaim").disabled = busy || !tl || !walletAddress || !walletTestnet;
   $("fxBtn").disabled = busy;
+  $("walletLock").disabled = busy || mode !== "approval" || !walletAddress || !walletTestnet || !freelancer;
+  $("walletFund").disabled = busy || !walletAddress;
+  $("anchorEvidence").disabled = busy || !live || !freelancer;
 }
 async function withBusy(fn) {
   if (busy) return;
@@ -723,6 +763,7 @@ function showStatus() {
   const total = escrow.totalStroops;
   const pct = total ? Math.min(100, (total - escrow.remainingStroops) / total * 100) : 100;
   $("statusCard").classList.add("show");
+  $("evidenceCard").classList.add("show");
   $("statusBar").style.width = pct + "%";
   $("statusText").textContent =
     `${fromStroops(Math.max(0, escrow.remainingStroops))} ${escrow.assetCode} ${t("remaining")}`;
@@ -732,7 +773,8 @@ function showStatus() {
 }
 function clearEscrowUI() {
   escrow = null; proofUrl = null; proofData = null; lastReceipt = null;
-  for (const id of ["statusCard", "proofCard", "receiptCard"]) $(id).classList.remove("show");
+  for (const id of ["statusCard", "proofCard", "receiptCard", "evidenceCard"]) $(id).classList.remove("show");
+  $("evidenceMeta").textContent = "";
   $("escrowInfo").textContent = "";
   refreshButtons();
 }
@@ -811,15 +853,28 @@ async function settleApproval(kind) {
   const amount = fromStroops(amountStroops);
   const signers = kind === "release" ? [client.secret, freelancer.secret]
     : kind === "refund" ? [client.secret, arbiter.secret] : [client.secret];
-  const dest = kind === "release" ? freelancer.publicKey : client.publicKey;
+  const dest = kind === "release" ? freelancer.publicKey
+    : escrow.clientIsWallet ? walletAddress : client.publicKey;
   await withBusy(async () => {
     try {
-      const r = await api(`/api/escrows/multisig/${encodeURIComponent(escrow.escrowAccount)}/release`, {
-        signerSecrets: signers, destination: dest, amount, asset: escrow.assetSpec });
+      let r;
+      if (escrow.clientIsWallet) {
+        // Wallet is the client signer: build, sign in Freighter, then the
+        // demo co-signer (freelancer/arbiter) completes 2-of-3. Solo =
+        // wallet signature only, rejected by the ledger.
+        const built = await api(`/api/escrows/multisig/${encodeURIComponent(escrow.escrowAccount)}/release/build`,
+          { destination: dest, amount, asset: escrow.assetSpec });
+        const signedXdr = await freighterSign(built.xdr);
+        const co = kind === "release" ? freelancer.secret : kind === "refund" ? arbiter.secret : null;
+        r = await api("/api/tx/submit", co ? { signedXdr, coSignerSecret: co } : { signedXdr });
+      } else {
+        r = await api(`/api/escrows/multisig/${encodeURIComponent(escrow.escrowAccount)}/release`, {
+          signerSecrets: signers, destination: dest, amount, asset: escrow.assetSpec });
+      }
       escrow.remainingStroops -= amountStroops;
       if (escrow.remainingStroops <= 0) { escrow.remainingStroops = 0; escrow.settled = true; }
       log(`${kind === "release" ? t("released") : t("refunded")} ${amount} ${escrow.assetCode}`, "ok", r.txHash);
-      showStatus(); showReceipt(r.txHash); refreshProof();
+      showStatus(); showReceipt(r.txHash); refreshProof(); refreshWalletBalances();
     } catch (err) { log(`${t("rejected")}: ${err.message}`, "bad"); }
   });
 }
@@ -902,6 +957,61 @@ $("walletClaim").onclick = () => withBusy(async () => {
     log(t("claimed"), "ok", r.txHash);
     showStatus(); showReceipt(r.txHash); refreshProof(); refreshWalletBalances();
   } catch (err) { log(`${t("rejected")}: ${err.message}`, "bad"); }
+});
+
+$("walletFund").onclick = () => withBusy(async () => {
+  try {
+    const r = await api("/api/wallet/fund", { publicKey: walletAddress });
+    log(`${t("walletFunded")} ${r.balanceXLM ?? ""} XLM`, "ok");
+    await refreshWalletBalances();
+  } catch (err) { log(err.message, "bad"); }
+});
+$("walletLock").onclick = () => withBusy(async () => {
+  if (!freelancer || !arbiter) { log(t("needParties"), "bad"); return; }
+  const amount = $("amount").value.trim();
+  if (!validAmount(amount)) { log(t("invalidAmount"), "bad"); toast(t("invalidAmount"), true); return; }
+  const assetCode = $("asset").value;
+  const btn = $("walletLock");
+  btn.textContent = t("locking");
+  try {
+    if (assetCode === "USDC") {
+      // Wallet USDC onboarding: trustline (wallet signs) + demo issue.
+      const acct = await api(`/api/accounts/${encodeURIComponent(walletAddress)}`).catch(() => null);
+      const hasTrust = acct?.balances?.some(b => b.code === "USDC");
+      if (!hasTrust) {
+        const tl = await api("/api/tx/trustline/build", { source: walletAddress, asset: "USDC" });
+        await api("/api/tx/submit", { signedXdr: await freighterSign(tl.xdr) });
+      }
+      const bal = (await api(`/api/accounts/${encodeURIComponent(walletAddress)}`))
+        .balances?.find(b => b.code === "USDC")?.balance ?? "0";
+      if (Number(bal) < Number(amount)) {
+        await api("/api/wallet/usdc/issue", { publicKey: walletAddress, amount: "1000" });
+      }
+    }
+    const built = await api("/api/wallet/escrow/build", {
+      client: walletAddress, freelancer: freelancer.publicKey,
+      arbiter: arbiter.publicKey, amount, asset: assetCode });
+    const signedXdr = await freighterSign(built.xdr);
+    const r = await api("/api/tx/submit", { signedXdr });
+    escrow = { mode: "approval", escrowAccount: built.escrowAccount, amount, assetCode,
+      assetSpec: assetCode === "USDC" ? built.asset : "XLM",
+      totalStroops: toStroops(amount), remainingStroops: toStroops(amount),
+      settled: false, clientIsWallet: true };
+    $("escrowInfo").textContent = `${t("escrowAccount")} ${built.escrowAccount}`;
+    log(t("walletLocked"), "ok", r.txHash);
+    showProof(built.sharePath); showStatus(); refreshWalletBalances();
+  } catch (err) { log(`${t("rejected")}: ${err.message}`, "bad"); }
+  btn.textContent = t("walletLockB");
+});
+$("anchorEvidence").onclick = () => withBusy(async () => {
+  const evidence = $("evidenceText").value.trim();
+  const escrowId = escrow?.escrowAccount ?? escrow?.balanceId;
+  if (!escrowId || !evidence) { log(t("evidenceNeed"), "bad"); return; }
+  try {
+    const r = await api("/api/evidence", { secret: freelancer.secret, escrowId, evidence });
+    $("evidenceMeta").textContent = `sha256 ${r.evidenceHash}`;
+    log(t("evidenceDone"), "ok", r.txHash);
+  } catch (err) { log(err.message, "bad"); }
 });
 
 function renderProof() {
@@ -1124,6 +1234,7 @@ function commands() {
     { label: t("cmdFx"), grp: t("grpAction"), run: () => { go("fxCard"); loadFx(); } },
     { label: t("cmdCopy"), grp: t("grpAction"), run: () => $("copyProof").click() },
     { label: t("cmdWallet"), grp: t("grpAction"), run: () => $("connectWallet").click() },
+    { label: t("cmdWalletLock"), grp: t("grpAction"), run: () => { setMode("approval"); go("sec-escrow"); if (!$("walletLock").disabled) $("walletLock").click(); } },
     { label: t("cmdApproval"), grp: t("grpMode"), run: () => { setMode("approval"); go("sec-escrow"); } },
     { label: t("cmdTimelock"), grp: t("grpMode"), run: () => { setMode("timelock"); go("sec-escrow"); } },
     { label: t("cmdLang"), grp: t("grpAction"), run: () => { lang = lang === "en" ? "id" : "en"; applyLang(); } },

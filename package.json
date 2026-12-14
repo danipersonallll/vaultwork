@@ -1,7 +1,7 @@
 {
   "name": "vaultwork",
-  "version": "5.0.0",
-  "description": "VaultWork \u2014 milestone escrow for freelancers on Stellar: 2-of-3 multisig approval, time-lock claimable balances, Soroban escrow + streaming contracts, agent-to-human hiring, live FX. Testnet demo.",
+  "version": "6.0.0",
+  "description": "VaultWork \u2014 milestone escrow for freelancers on Stellar: wallet-as-client 2-of-3 multisig approval, time-lock claimable balances, Soroban escrow + streaming contracts, evidence anchoring, agent-to-human hiring, live FX. Testnet demo.",
   "main": "src/server.js",
   "directories": {
     "test": "test"
@@ -11,7 +11,9 @@
     "start": "node src/server.js",
     "smoke": "node scripts/smoke.js",
     "smoke:v2": "node scripts/smoke-v2.js",
-    "smoke:v3": "node scripts/smoke-v3.js"
+    "smoke:v3": "node scripts/smoke-v3.js",
+    "smoke:v6": "node scripts/smoke-v6.js",
+    "verify": "node scripts/verify.mjs"
   },
   "keywords": [],
   "author": "",

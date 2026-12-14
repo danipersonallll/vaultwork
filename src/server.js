@@ -51,6 +51,10 @@ import { ESCROW_CONTRACT_ID, getContractState } from "./soroban.js";
 import { STREAMING_CONTRACT_ID, getStreamState } from "./streaming.js";
 import { getFxQuote } from "./fx.js";
 import { LAST_AGENT_RUN } from "./agentRun.js";
+import {
+  anchorEvidence, buildEvidenceTxXdr, buildTrustlineTxXdr,
+  buildWalletEscrowTx, fundWallet, getAnchoredEvidence,
+} from "./wallet.js";
 
 const app = express();
 app.disable("x-powered-by");
@@ -104,6 +108,12 @@ const wrap = (fn) => async (req, res) => {
 const notFound = (msg) => Object.assign(new Error(msg), { status: 404 });
 
 const usdc = resolveUsdcConfig();
+// Wallet endpoints accept asset "XLM" | "USDC" | {code, issuer}; "USDC"
+// resolves to the configured issuer (demo runtime asset or Circle).
+async function walletAssetSpec(spec) {
+  if (spec === "USDC") return usdcAsset();
+  return spec;
+}
 
 // Demo USD issuer, created lazily in memory (only in USDC_ISSUER=demo).
 // The PROMISE is memoized: parallel first hits must share one issuer,
@@ -125,8 +135,9 @@ async function usdcAsset() {
 }
 
 app.get("/api/health", wrap(async () => ({
-  ok: true, version: 5, network: "testnet",
+  ok: true, version: 6, network: "testnet",
   modes: ["time-lock", "approval", "soroban-contract", "streaming"], usdcMode: usdc.mode,
+  features: ["wallet-client-escrow", "evidence-anchoring", "proof-links", "receipts", "agent-api", "live-fx"],
   sorobanContract: ESCROW_CONTRACT_ID, streamingContract: STREAMING_CONTRACT_ID,
 })));
 
@@ -234,6 +245,62 @@ app.post("/api/tx/submit", wrap(async (req) => {
   return { txHash: result.hash, receiptPath: `/api/receipt/${result.hash}` };
 }));
 
+// --- Wallet as client (v6) + evidence anchoring -------------------------
+// The connected Freighter wallet IS the client: server builds one atomic
+// create+lockdown+fund tx pre-signed by the escrow master key, wallet
+// co-signs on-device, POST /api/tx/submit lands it. Body:
+// { client, freelancer, arbiter, amount, asset? }
+app.post("/api/wallet/escrow/build", wrap(async (req) => {
+  const built = await buildWalletEscrowTx({
+    client: req.body.client, freelancer: req.body.freelancer,
+    arbiter: req.body.arbiter, amount: req.body.amount,
+    asset: await walletAssetSpec(req.body.asset),
+  });
+  return { mode: "approval", ...built, sharePath: proofLinkPath(built.escrowAccount) };
+}));
+
+// Friendbot-fund a wallet address so a judge's fresh Freighter can play.
+app.post("/api/wallet/fund", rateLimit, wrap(async (req) =>
+  fundWallet({ publicKey: req.body.publicKey })));
+
+// Unsigned trustline XDR for wallet USDC onboarding. Body: { source, asset? }
+app.post("/api/tx/trustline/build", wrap(async (req) =>
+  buildTrustlineTxXdr({ source: req.body.source, asset: await walletAssetSpec(req.body.asset) })));
+
+// Demo-mode only: issue test USDC to a wallet that already trusts the
+// demo asset (the secret-based faucet cannot serve a wallet). Circle
+// mode: fund at the Circle faucet instead — we cannot mint their asset.
+app.post("/api/wallet/usdc/issue", rateLimit, wrap(async (req) => {
+  if (usdc.mode !== "demo") {
+    throw new Error(`USDC mode is ${usdc.mode}: fund at ${usdc.faucetUrl} instead`);
+  }
+  const pk = publicKey(req.body.publicKey);
+  if (req.body.amount !== undefined) validateAmount(req.body.amount);
+  const asset = await usdcAsset();
+  const balances = await getBalances(pk);
+  if (!balances?.some((b) => b.code === "USDC" && b.issuer === asset.issuer)) {
+    throw new Error("Wallet has no trustline for the demo USDC yet — POST /api/tx/trustline/build, sign, submit first");
+  }
+  const issuer = await getDemoIssuer();
+  const issued = await issueDemoUsd({
+    issuerSecret: issuer.secret, destination: pk, amount: req.body.amount ?? "1000",
+  });
+  return { asset, mode: usdc.mode, issueTx: issued.txHash, issued: true };
+}));
+
+// Dispute/delivery evidence: SHA-256(escrowId|evidence) anchored
+// on-chain as a manageData entry. Build for wallet signing, or anchor
+// directly with a demo/agent secret. Read back with GET.
+app.post("/api/evidence/build", wrap(async (req) =>
+  buildEvidenceTxXdr({ source: req.body.source, escrowId: req.body.escrowId, evidence: req.body.evidence })));
+app.post("/api/evidence", wrap(async (req) =>
+  anchorEvidence({ secret: req.body.secret, escrowId: req.body.escrowId, evidence: req.body.evidence })));
+app.get("/api/evidence/:account", wrap(async (req) => {
+  const anchored = await getAnchoredEvidence(req.params.account);
+  if (!anchored) throw notFound("Account not found on testnet");
+  return anchored;
+}));
+
 // --- Time-lock mode -----------------------------------------------------
 app.post("/api/escrows", wrap(async (req) => {
   const { clientSecret, freelancer, amount, asset } = req.body;
@@ -308,5 +375,5 @@ const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolv
 if (isMain) {
   const port = process.env.PORT ?? 3000;
   app.listen(port, "0.0.0.0", () =>
-    console.log(`VaultWork v5 on http://0.0.0.0:${port} (Stellar testnet, USDC mode: ${usdc.mode})`));
+    console.log(`VaultWork v6 on http://0.0.0.0:${port} (Stellar testnet, USDC mode: ${usdc.mode})`));
 }

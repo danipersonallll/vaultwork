@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: VaultWork Escrow API
-  version: 5.0.0
+  version: 6.0.0
   description: |
     Milestone escrow for freelancers on Stellar (testnet demo).
     Modes: time-lock (claimable balance), approval (2-of-3 multisig),
@@ -239,6 +239,74 @@ paths:
                 signedXdr: { type: string }
                 coSignerSecret: { type: string }
       responses: { "200": { description: "{txHash, receiptPath}" } }
+  /api/wallet/escrow/build:
+    post:
+      summary: Build atomic wallet-as-client escrow tx (create+lockdown+fund, pre-signed by escrow master; client wallet co-signs, then POST /api/tx/submit)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [client, freelancer, arbiter, amount]
+              properties:
+                client: { type: string, description: "Client wallet public key G..." }
+                freelancer: { type: string }
+                arbiter: { type: string }
+                amount: { type: string, example: "100" }
+                asset: { description: '"XLM", "USDC" (configured issuer), or {code, issuer}' }
+      responses: { "200": { description: "{xdr, escrowAccount, parties, sharePath, signaturesNeeded}" }, "400": { description: "JSON {error} — preflight names low balance / missing trustline" } }
+  /api/wallet/fund:
+    post:
+      summary: Friendbot-fund a wallet address (testnet onboarding)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [publicKey], properties: { publicKey: { type: string } } }
+      responses: { "200": { description: "{publicKey, funded, balanceXLM}" } }
+  /api/tx/trustline/build:
+    post:
+      summary: Build unsigned trustline XDR for wallet USDC onboarding
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [source], properties: { source: { type: string }, asset: { description: '"USDC" or {code, issuer}' } } }
+      responses: { "200": { description: "{xdr, networkPassphrase, source, asset}" } }
+  /api/wallet/usdc/issue:
+    post:
+      summary: Issue demo-mode test USDC to a wallet that already trusts it (demo issuer only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [publicKey], properties: { publicKey: { type: string }, amount: { type: string, example: "1000" } } }
+      responses: { "200": { description: "{asset, issueTx, issued}" }, "400": { description: "JSON {error}" } }
+  /api/evidence/build:
+    post:
+      summary: Build unsigned evidence-anchor XDR (manageData SHA-256 of escrowId|evidence)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [source, escrowId, evidence], properties: { source: { type: string }, escrowId: { type: string }, evidence: { type: string } } }
+      responses: { "200": { description: "{xdr, evidenceHash}" } }
+  /api/evidence:
+    post:
+      summary: Anchor delivery/dispute evidence fingerprint on-chain (demo/agent secret)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [secret, escrowId, evidence], properties: { secret: { type: string }, escrowId: { type: string }, evidence: { type: string } } }
+      responses: { "200": { description: "{txHash, anchoredBy, evidenceHash}" } }
+  /api/evidence/{account}:
+    get:
+      summary: Read anchored evidence hash from an account's data entries
+      parameters:
+        - { name: account, in: path, required: true, schema: { type: string } }
+      responses: { "200": { description: "{account, evidenceHash}" }, "404": { description: "JSON {error}" } }
 components:
   schemas:
     Asset:

@@ -75,8 +75,17 @@ Around the escrow, VaultWork closes the whole freelancer trust loop:
 - **Reputation receipt** — after settlement, a verifiable record
   (payment, memo, ledger, SHA-256 digest anyone can re-derive from
   Horizon) the freelancer can show the next client.
-- **Freighter wallet signing** — the server builds unsigned XDR, the
-  wallet signs on-device; secrets never leave the device.
+- **Your Freighter wallet IS the client** — one atomic transaction
+  creates + locks down + funds the escrow, co-signed in your wallet
+  (server pre-signs with the escrow master key, weight 0 after
+  lockdown). Release/refund co-sign wallet + freelancer/arbiter; a
+  wallet-only attempt is rejected by the ledger. One-click Friendbot
+  funding + USDC trustline onboarding for fresh wallets. Proven
+  end-to-end on testnet for XLM and USDC (`npm run smoke:v6`).
+- **Delivery evidence anchoring** — the freelancer anchors a SHA-256
+  fingerprint of the delivery bound to the escrow on-chain
+  (manageData). Evidence stays off-chain; the hash + ledger timestamp
+  make "I delivered" provable in a dispute, recomputable by anyone.
 - **USDC + XLM** — Circle's official testnet USDC issuer by default
   (real trustline proven on testnet); a zero-account demo asset mode
   keeps the hosted demo one click for judges.
@@ -95,8 +104,11 @@ Around the escrow, VaultWork closes the whole freelancer trust loop:
 Open https://vaultwork-delta.vercel.app → create 3 testnet accounts →
 lock 100 in approval escrow → copy the proof link and see the locked
 funds live → press "try stealing it alone" and watch Stellar reject it →
-approve and release a milestone → download the reputation receipt.
-Every step links to its real testnet transaction.
+anchor delivery evidence → approve and release a milestone → download
+the reputation receipt. Or connect Freighter, fund it with one click,
+and lock escrow as the client yourself. Every step links to its real
+testnet transaction. Judges: `npm run verify` checks the live demo +
+both contracts in one command.
 
 ### Stellar technology used
 
@@ -106,7 +118,9 @@ Every step links to its real testnet transaction.
   testnet: milestone escrow + streaming/vesting escrow (3 instances)
 - Horizon mainnet path finding (strict-send) for live FX quotes,
   read-only
-- Freighter wallet XDR signing flow
+- Freighter wallet-as-client atomic escrow tx (multi-source ops,
+  escrow-master pre-signature + wallet co-sign)
+- manageData evidence anchoring (SHA-256 delivery fingerprint)
 - Horizon API for live proof/receipt reads
 - Circle USDC trustlines; Friendbot-funded testnet demo
 
@@ -122,9 +136,14 @@ Every step links to its real testnet transaction.
   wallet-co-signed 60 USDC milestone with proof link + receipt,
   time-lock claims/reclaims, Circle USDC trustline, and the rejected
   single-signer theft attempt.
-- 32 Node unit tests + 8+8 Soroban contract tests + live smoke
-  scripts (`npm run smoke:v2`, `smoke:v3`) that re-run the whole
-  lifecycle against testnet, plus the autonomous agent-hire run.
+- 37 Node unit tests + 8+8 Soroban contract tests + live smoke
+  scripts (`npm run smoke:v2`, `smoke:v3`, `smoke:v6`) that re-run the
+  whole lifecycle against testnet, `npm run verify` for one-command
+  live checks, plus the autonomous agent-hire run.
+- v6 wallet-client proof: atomic 100 XLM escrow lock tx `5c06b253…`,
+  wallet-only release rejected (`tx_bad_auth`), evidence anchor tx
+  `e89c1b51…`, 60 XLM wallet+freelancer release, 40 XLM wallet+arbiter
+  refund, 250 USDC wallet-locked escrow — full hashes in DEMO.md.
 
 ### Honest limitations
 

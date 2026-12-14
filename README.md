@@ -1,5 +1,11 @@
 # VaultWork — escrow that protects freelancers, on Stellar
 
+**Live demo: https://vaultwork-delta.vercel.app** · **Demo video (108s): https://youtu.be/7PIY4O5n2Do** · Stellar testnet, no real funds
+
+![VaultWork demo UI](docs/ui-desktop.png)
+
+*Verify it yourself in one command: `npm run verify` — checks the live demo, both Soroban contracts, streaming vesting ticking, FX quote and agent run. Full lifecycle proof: `npm run smoke:v6`.*
+
 **The problem.** Freelancers and microtask workers — especially in
 Indonesia and other emerging markets — routinely deliver work and then
 get stiffed: the client ghosts, delays, or "forgets" to pay. Asking for
@@ -61,6 +67,23 @@ ticking counter in the demo UI
 ([`CDCSEL6NNADCEO4DU3LUC4NIGMEBK3EZK4E24SYRADNJEQFWN27Z4ZDW`](https://stellar.expert/explorer/testnet/contract/CDCSEL6NNADCEO4DU3LUC4NIGMEBK3EZK4E24SYRADNJEQFWN27Z4ZDW),
 live state `GET /api/stream`). Proof:
 [contracts/streaming/DEPLOYMENT.md](contracts/streaming/DEPLOYMENT.md).
+
+**Real wallet as client (v6)** — connect Freighter and *you* are the
+client signer. One **atomic transaction** creates the escrow account,
+locks it down (2-of-3, master weight 0) and funds it: the server
+pre-signs with the fresh escrow master key (worthless after lockdown),
+your wallet co-signs on-device, done. Release/refund co-sign the same
+way (wallet + freelancer/arbiter); a wallet-only release attempt is
+rejected by the ledger. Fresh wallet? One-click Friendbot funding and
+USDC trustline onboarding are built in. Proven end-to-end on testnet
+(XLM and USDC) in `scripts/smoke-v6.js`, hashes in [DEMO.md](DEMO.md).
+
+**Delivery evidence anchoring (v6)** — the freelancer anchors a
+SHA-256 fingerprint of the delivery (`escrowId|evidence`: file hash,
+link, note) on-chain as a `manageData` entry. The evidence stays
+off-chain; anyone can recompute the hash and match it against the
+ledger timestamp, so "I delivered on Tuesday" is provable in a
+dispute. `POST /api/evidence`, read back `GET /api/evidence/:account`.
 
 **Live FX quote** — `GET /api/fx?amount=100` shows what the freelancer
 actually receives: XLM→USDC via Horizon **mainnet** strict-send path
@@ -127,7 +150,8 @@ whole trust loop a freelancer actually lives:
 |---|---|---|
 | "Is the money real before I start?" | Screenshot / trust me | **Shareable proof link** `/?escrow=<id>` — live locked amount, parties and rule, read straight from Horizon |
 | "Client approved, pay me now" | Wait for a timer | **2-of-3 approval release**, milestones, arbiter dispute path |
-| "Don't make me hand over my secret key" | Paste secret into a form | **Freighter wallet signing**: server builds XDR, wallet signs, secrets never leave the device |
+| "Don't make me hand over my secret key" | Paste secret into a form | **Your Freighter wallet IS the client**: one atomic create+lock+fund tx signed on-device; secrets never leave the wallet |
+| "I delivered, client says I didn't" | Chat screenshots | **Evidence fingerprint anchored on-chain**: SHA-256 of the delivery bound to the escrow, ledger-timestamped, recomputable by anyone |
 | "Prove to the next client you delivered" | Nothing portable | **Reputation receipt**: settlement tx + SHA-256 digest anyone can re-derive from Horizon, downloadable JSON |
 | "I want dollars" | Volatile token only | **USDC** (Circle testnet issuer by default) + XLM |
 | "My agent hires humans" | Human-only UI | **REST API + OpenAPI** for every action, same guarantees |
@@ -150,11 +174,14 @@ no secrets or database.
 ```bash
 npm install
 npm start            # demo UI (EN/ID) + API on http://localhost:3000
-npm test             # 32 offline unit tests (+ 8+8 Soroban contract tests: cd contracts/escrow && cargo test; cd ../streaming && cargo test)
+npm test             # 37 offline unit tests (+ 8+8 Soroban contract tests: cd contracts/escrow && cargo test; cd ../streaming && cargo test)
 npm run smoke        # v1 live proof: time-lock create/claim + reclaim
 npm run smoke:v2     # v2 live proof: multisig + USDC + milestones
 npm run smoke:v3     # v3 live proof: wallet-sign XDR flow, proof links,
                      # receipts, Circle USDC trustline (boots the server)
+npm run smoke:v6     # v6 live proof: wallet-as-client atomic escrow (XLM+USDC),
+                     # evidence anchoring, solo-release rejection
+npm run verify       # one-command judge check of the LIVE demo (read-only)
 USDC_ISSUER=demo npm start   # zero-account demo dollars
 ```
 
@@ -172,6 +199,9 @@ reputation receipt after settlement.
   milestone releases, dispute/refund paths, live status.
 - `src/assets.js` — asset resolution, USDC issuer config, milestone splitting.
 - `src/proof.js` — shareable proof-of-funds + reputation receipts.
+- `src/wallet.js` — wallet-as-client atomic escrow build, Friendbot
+  wallet funding, trustline XDR, evidence anchoring (manageData hash).
+- `scripts/verify.mjs` — one-command live verification for judges.
 - `src/soroban.js` — live state of the deployed Soroban escrow contract
   via RPC simulation (`GET /api/contract`).
 - `contracts/escrow/` — Soroban escrow contract (Rust + soroban-sdk),
@@ -219,17 +249,18 @@ trustline to Circle's testnet USDC issuer. All hashes and accounts:
 - **The agent demo's delivery check is simulated** (hash match in
   `scripts/agent-hire.mjs`); the escrow lock/verify/release loop and
   all tx hashes are real testnet transactions.
-- **Wallet signing is the production path** (Freighter co-sign/claim,
-  secrets stay on device). The per-request-secret endpoints remain for
-  agents/scripts on testnet and are never stored or logged; the
-  demo co-signer secret in the UI flow stands in for the second party's
-  own wallet. Never send mainnet secrets to any API.
+- **Wallet signing is the production path** (Freighter is the client
+  signer; secrets stay on device). The per-request-secret endpoints
+  remain for agents/scripts on testnet and are never stored or logged;
+  in the demo UI the freelancer/arbiter are demo accounts whose secret
+  co-signs server-side — in production each party signs in their own
+  wallet through the same XDR flow. Never send mainnet secrets to any API.
 
 ## Roadmap
 
 1. IDR on/off-ramp guidance for Indonesian freelancers cashing out USDC.
-2. Soroban-automated dispute evidence on top of the deployed contracts
-   (streaming milestones shipped in v5).
+2. Soroban-automated dispute rules on top of the deployed contracts
+   (streaming shipped in v5; evidence anchoring shipped in v6).
 3. Agent SDK wrapper around the REST API.
 4. Mainnet launch with Circle USDC and a vetted arbiter pool.
 
