@@ -25,7 +25,7 @@ XLM/USDC in escrow before work begins, the freelancer verifies the money
 is real through a shareable proof link, and the funds release by
 milestone when both sides sign — or an arbiter settles a dispute. A
 single party trying to take the money alone is rejected by the ledger
-itself. Try it live: https://vaultwork-delta.vercel.app — demo video: https://youtu.be/7PIY4O5n2Do
+itself. Try it live: https://vaultwork-delta.vercel.app — demo video: https://youtu.be/L1gp_shO1eY
 
 ## Full description
 
@@ -179,7 +179,7 @@ Circle USDC and a vetted arbiter pool. (Streaming milestones shipped.)
 
 ## Demo video
 
-https://youtu.be/7PIY4O5n2Do (108s, 1080p, unlisted; flow shown executed for real on testnet during capture)
+https://youtu.be/L1gp_shO1eY (97s, 1080p, unlisted; flow shown executed for real on testnet during capture)
 
 ## Links for the form
 

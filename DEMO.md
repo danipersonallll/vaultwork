@@ -143,7 +143,7 @@ Source + 8 unit tests: `contracts/escrow/` · Full log:
 
 ## Demo video
 
-https://youtu.be/7PIY4O5n2Do (108s, 1080p) — the flow shown executed for real
+https://youtu.be/L1gp_shO1eY (97s, 1080p) — the flow shown executed for real
 on testnet during capture (lock 100 XLM `8c63c052e171…`, solo theft
 rejected `tx_bad_auth`, release `4916535a0663…`, receipt generated).
 

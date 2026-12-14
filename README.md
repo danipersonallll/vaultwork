@@ -1,6 +1,6 @@
 # VaultWork — escrow that protects freelancers, on Stellar
 
-**Live demo: https://vaultwork-delta.vercel.app** · **Demo video (108s): https://youtu.be/7PIY4O5n2Do** · Stellar testnet, no real funds
+**Live demo: https://vaultwork-delta.vercel.app** · **Demo video (97s): https://youtu.be/L1gp_shO1eY** · Stellar testnet, no real funds
 
 ![VaultWork demo UI](docs/ui-desktop.png)
 
@@ -186,7 +186,7 @@ whole trust loop a freelancer actually lives:
 
 ## Live demo
 
-**Try it now: https://vaultwork-delta.vercel.app — demo video: https://youtu.be/7PIY4O5n2Do** (Stellar testnet, no real funds).
+**Try it now: https://vaultwork-delta.vercel.app — demo video: https://youtu.be/L1gp_shO1eY** (Stellar testnet, no real funds).
 
 Or deploy your own in one click: Render → New → Blueprint → this repo
 (`render.yaml` included, free tier, health check on `/api/health`), or
