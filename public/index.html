@@ -502,6 +502,7 @@
     <div class="pal-foot"><span><kbd>↑↓</kbd> <span data-i18n="palNav"></span></span><span><kbd>↵</kbd> <span data-i18n="palRun"></span></span><span><kbd>esc</kbd> <span data-i18n="palClose"></span></span></div>
   </div>
 </div>
+<script src="/freighter-api.min.js"></script>
 <script>
 const T = {
   en: {
@@ -1089,6 +1090,7 @@ $("connectWallet").onclick = () => withBusy(async () => {
   if (!f) { log(() => t("walletNone"), "bad"); return; }
   try {
     const access = f.requestAccess ? await f.requestAccess() : { address: await f.getPublicKey() };
+    if (access.error) throw new Error(access.error.message ?? access.error);
     const addr = access.address ?? access.publicKey;
     if (!/^G[A-Z2-7]{55}$/.test(addr ?? "")) { log(() => t("walletBad"), "bad"); return; }
     walletAddress = addr;
@@ -1108,7 +1110,10 @@ async function freighterSign(xdrEnvelope) {
   if (!f?.signTransaction) throw new Error(t("walletNone"));
   const signed = await f.signTransaction(xdrEnvelope, {
     networkPassphrase: "Test SDF Network ; September 2015", address: walletAddress });
-  return signed.signedTxXdr ?? signed;
+  if (signed?.error) throw new Error(signed.error.message ?? signed.error);
+  const out = signed.signedTxXdr ?? signed;
+  if (typeof out !== "string" || !out) throw new Error("Freighter returned no signed transaction");
+  return out;
 }
 $("walletRelease").onclick = () => withBusy(async () => {
   if (!escrow || escrow.mode !== "approval") return;
