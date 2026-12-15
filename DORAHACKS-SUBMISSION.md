@@ -141,7 +141,7 @@ both contracts in one command.
   (read-only live check), `npm test`, `USDC_ISSUER=demo npm start`.
   AGENTS.md in the repo maps every claim to where judges can confirm
   it, lists the only two env vars (PORT, USDC_ISSUER), and states the
-  honesty rules. CI runs Node + contract tests on every push.
+  honesty rules.
 - 41 Node unit tests + 8+8 Soroban contract tests + live smoke
   scripts (`npm run smoke:v2`, `smoke:v3`, `smoke:v6`, `smoke:v7`) that re-run the
   whole lifecycle against testnet, `npm run verify` for one-command

@@ -24,7 +24,7 @@ USDC_ISSUER=demo npm start   # full UI (EN/ID) + API at localhost:3000, zero acc
 | Nobody can take the money alone | Solo release rejected `tx_bad_auth` and both dispute outcomes, full hashes in [DEMO.md](DEMO.md) (v2, v6, v7 sections); re-run `npm run smoke:v7` |
 | Real Soroban contracts | Escrow `CDRMF2K2RLZ4C2OFXC55UPQHLSMVQY2SOC4ZAW43LETKIOL26NQPXBN7` and streaming `CDCSEL6NNADCEO4DU3LUC4NIGMEBK3EZK4E24SYRADNJEQFWN27Z4ZDW` on [stellar.expert testnet](https://stellar.expert/explorer/testnet/contract/CDRMF2K2RLZ4C2OFXC55UPQHLSMVQY2SOC4ZAW43LETKIOL26NQPXBN7); live state `GET /api/contract`, `GET /api/stream`; source + 8+8 tests in `contracts/` |
 | Who it is for / why Stellar | "Why this, why Stellar" below — every figure sourced and dated |
-| Code quality | 41 Node tests + 8+8 contract tests, CI on every push (`.github/workflows/ci.yml`), [openapi.yaml](openapi.yaml), [AGENTS.md](AGENTS.md) |
+| Code quality | 41 Node tests + 8+8 contract tests, [openapi.yaml](openapi.yaml), [AGENTS.md](AGENTS.md) |
 | What is mocked / unfinished | "Honest limitations" below — demo-mode USDC is a labeled test asset, the agent delivery check is simulated, mainnet is **not** enabled |
 
 Environment variables are only `PORT` (default 3000) and `USDC_ISSUER`
@@ -262,7 +262,6 @@ reputation receipt after settlement.
   webhook delivery, mainnet-readiness dry-run (not enabled).
 - `scripts/verify.mjs` — one-command live verification for judges.
 - `AGENTS.md` — judge/agent quickstart, env vars, proof map, honesty rules.
-- `.github/workflows/ci.yml` — Node + contract tests on every push/PR.
 - `src/soroban.js` — live state of the deployed Soroban escrow contract
   via RPC simulation (`GET /api/contract`).
 - `contracts/escrow/` — Soroban escrow contract (Rust + soroban-sdk),
