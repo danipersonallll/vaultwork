@@ -40,7 +40,10 @@ work done for free.
 
 VaultWork does one thing: it lets a freelancer verify the payment is
 locked on-chain before starting work, and guarantees nobody can take
-it alone. That single promise is enforced four ways, chosen per gig:
+it alone. That single promise is enforced four ways, chosen per gig — four
+enforcement options for one product, not four products. The main
+path is approval mode; the rest exist for gigs where a timer, a
+contract, or per-second vesting fits better:
 
 1. **Approval mode — 2-of-3 multisig.** An escrow account with master
    weight 0 and signers client / freelancer / arbiter, thresholds 2.
@@ -110,6 +113,17 @@ the reputation receipt. Or connect Freighter, fund it with one click,
 and lock escrow as the client yourself. Every step links to its real
 testnet transaction. Judges: `npm run verify` checks the live demo +
 both contracts in one command.
+
+### What's new
+
+Escrow is not new; proof-before-work as the product is. The novel
+combination is: a shareable live proof-of-funds link the freelancer
+checks before starting, a wallet-as-client atomic create+lock+fund
+transaction (secrets never leave the wallet), SHA-256 delivery-
+evidence anchoring bound to the escrow, and a reputation receipt
+anyone can re-derive from Horizon — built for off-platform gigs
+(DMs, referrals, agents hiring humans) where today there is no
+escrow at all.
 
 ### Stellar technology used
 

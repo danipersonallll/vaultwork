@@ -10,6 +10,8 @@
 
 ## For judges — verify every claim in minutes
 
+Requires Node 18+ (developed on Node 24). No other tooling for the judge path.
+
 ```bash
 git clone https://github.com/danipersonallll/vaultwork.git && cd vaultwork
 npm ci
@@ -196,9 +198,14 @@ proof links), SSRF-safe webhook test delivery (https public hosts only),
 and a mainnet-readiness dry-run (`GET /api/mainnet/readiness` — config
 validated, **not enabled**, no mainnet transaction sent).
 
-## Why VaultWork wins
+## What's new vs naive escrow
 
-Naive escrow demos lock funds and show a balance. VaultWork closes the
+Escrow itself is not new. What is new here is making **proof-before-work**
+the product: a shareable live proof link, a wallet-as-client atomic lock,
+delivery-evidence anchoring, and a portable reputation receipt, all
+around one promise. The four modes are four enforcement options for that
+same promise, not four products — the judge path is approval mode.
+Naive escrow demos lock funds and show a balance; VaultWork closes the
 whole trust loop a freelancer actually lives:
 
 | Trust problem | Naive escrow | VaultWork |
@@ -227,7 +234,7 @@ no secrets or database.
 ## Run it (Stellar testnet, no real funds)
 
 ```bash
-npm install
+npm ci
 npm start            # demo UI (EN/ID) + API on http://localhost:3000
 npm test             # 41 offline unit tests (+ 8+8 Soroban contract tests: cd contracts/escrow && cargo test; cd ../streaming && cargo test)
 npm run smoke        # v1 live proof: time-lock create/claim + reclaim

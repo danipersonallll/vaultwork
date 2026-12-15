@@ -28,6 +28,10 @@
     font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;min-height:100vh;
     letter-spacing:-.01em}
   ::selection{background:rgba(201,164,92,.35)}
+  .skip{position:absolute;left:-9999px;top:0}
+  .skip:focus{left:8px;top:8px;z-index:99;background:#111;color:#fff;
+    padding:8px 12px;border-radius:6px;border:1px solid var(--line2)}
+  :focus-visible{outline:2px solid var(--brass);outline-offset:2px}
   .shell{display:grid;grid-template-columns:232px minmax(0,1fr);max-width:1240px;margin:0 auto}
   main{padding:0 36px 88px;max-width:920px;width:100%;margin:0 auto;min-width:0}
 
@@ -98,6 +102,10 @@
   .badge{display:inline-flex;align-items:center;gap:7px;margin-top:18px;color:var(--muted);
     font-size:12.5px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:var(--panel)}
   .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--amber)}
+  .hero-cta{display:inline-flex;align-items:center;gap:8px;margin:18px 0 0 10px;
+    min-height:40px;padding:0 18px;background:var(--brass);color:var(--brass-ink);
+    border:1px solid var(--brass);border-radius:6px;font-weight:600;font-size:13.5px}
+  .hero-cta:hover{background:#d4af68;color:var(--brass-ink);border-color:#d4af68}
 
   /* steps: dense numbered list */
   .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:36px 0 0;
@@ -263,7 +271,13 @@
     .card,.status{padding:18px}
     .fxrow{grid-template-columns:1fr auto}
     @media(max-width:480px){.row{grid-template-columns:1fr}.steps{grid-template-columns:1fr}}
-    input,select{font-size:16px}
+    input,select{font-size:16px;height:44px}
+    button.act{height:44px}
+    button.act.inline{height:40px}
+    .lang button{height:40px;padding:0 14px}
+    .mobilenav a{padding:10px 15px}
+    .tabs button{padding:11px 16px}
+    .hero-cta{margin-left:0}
     .tabs{width:100%}
     .tabs button{flex:1}
     .tabs b{white-space:normal}
@@ -315,7 +329,7 @@
     <div class="eyebrow"><span class="dot live"></span><span data-i18n="eyebrow"></span></div>
     <h1 data-i18n-html="h1"></h1>
     <p class="tag" data-i18n="tag"></p>
-    <span class="badge" data-i18n="badge"></span>
+    <span class="badge" data-i18n="badge"></span><a class="hero-cta" href="#sec-escrow" data-i18n="ctaDemo"></a>
   </div>
 
   <div class="steps rise d2">
@@ -499,7 +513,7 @@ const T = {
     eyebrow: "Live on Stellar testnet",
     h1: "Escrow that protects <em>freelancers</em>",
     tag: "The client locks the money on Stellar up front — the freelancer sees it's real before starting, and nobody can take it alone.",
-    badge: "Stellar testnet demo — no real funds",
+    badge: "Stellar testnet demo — no real funds", ctaDemo: "Try the 60-second demo ↓",
     s1: "Client locks payment in escrow", s2: "Freelancer starts work, money is provably there",
     s3: "Client approves → release together (2-of-3)", s4: "Dispute? Arbiter + one side settles it",
     modes4: "4 modes", forCommands: "for commands",
@@ -618,7 +632,7 @@ const T = {
     eyebrow: "Live di Stellar testnet",
     h1: "Escrow yang melindungi <em>freelancer</em>",
     tag: "Klien mengunci uang di Stellar di awal — freelancer lihat uangnya nyata sebelum mulai, dan tidak ada yang bisa mengambilnya sendirian.",
-    badge: "Demo Stellar testnet — bukan uang asli",
+    badge: "Demo Stellar testnet — bukan uang asli", ctaDemo: "Coba demo 60 detik ↓",
     s1: "Klien mengunci bayaran di escrow", s2: "Freelancer mulai kerja, uang terbukti ada",
     s3: "Klien approve → cairkan bersama (2-of-3)", s4: "Sengketa? Arbiter + satu pihak memutuskan",
     modes4: "4 mode", forCommands: "buat perintah",

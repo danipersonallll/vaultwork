@@ -38,9 +38,13 @@ const agent = await get("/api/agent/last");
 check("recorded agent-hire run", agent.body.recorded === true,
   `escrow ${agent.body.escrowAccount?.slice(0, 12)}… release tx ${agent.body.releaseTx?.slice(0, 12)}…`);
 
-const proof = await get(`/api/proof/${contract.body.contractId}`);
-check("proof endpoint answers JSON", proof.status === 200 || proof.status === 400,
-  `status ${proof.body.status ?? proof.status}`);
+// Proof-of-funds on the recorded agent escrow: a real settled 2-of-3
+// escrow read live from Horizon (not a synthetic 400-is-fine check).
+const proof = await get(`/api/proof/${agent.body.escrowAccount}`);
+check("proof-of-funds reads settled escrow live",
+  proof.status === 200 && proof.body.status === "settled" &&
+  proof.body.thresholds?.med_threshold === 2,
+  `status ${proof.body.status}, rule: ${proof.body.rule ?? "?"}`);
 
 const bad = await get("/api/evidence/not-a-key");
 check("validation errors are JSON, not HTML", bad.status === 400 && typeof bad.body.error === "string");
