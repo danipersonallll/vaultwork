@@ -16,8 +16,16 @@
     "verify": "node scripts/verify.mjs",
     "smoke:v7": "node scripts/smoke-v7.js"
   },
-  "keywords": [],
-  "author": "",
+  "keywords": [
+    "stellar",
+    "soroban",
+    "escrow",
+    "freelancer",
+    "usdc",
+    "multisig",
+    "claimable-balance"
+  ],
+  "author": "Ram Dan",
   "license": "MIT",
   "type": "module",
   "dependencies": {
@@ -26,5 +34,13 @@
   },
   "engines": {
     "node": ">=18"
+  },
+  "homepage": "https://vaultwork-delta.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/danipersonallll/vaultwork.git"
+  },
+  "bugs": {
+    "url": "https://github.com/danipersonallll/vaultwork/issues"
   }
 }

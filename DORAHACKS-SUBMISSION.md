@@ -96,7 +96,8 @@ Around the escrow, VaultWork closes the whole freelancer trust loop:
   (recorded run: setup tx `09eda40e…`, release tx `6343b27b…`).
 - **Live FX quote** — XLM→USDC via Horizon mainnet path finding
   (read-only, labeled) plus an IDR estimate, so the freelancer sees
-  what they actually receive (100 XLM ≈ 12.39 USDC ≈ Rp227,800).
+  what they actually receive (checked 2026-12-15: 100 XLM ≈ 11.88
+  USDC ≈ Rp218,821, IDR labeled estimate; the quote moves live).
 - **Bilingual UI (EN/ID)**, live demo, one-click deploy.
 
 ### How it works (60-second demo flow)
@@ -136,6 +137,11 @@ both contracts in one command.
   wallet-co-signed 60 USDC milestone with proof link + receipt,
   time-lock claims/reclaims, Circle USDC trustline, and the rejected
   single-signer theft attempt.
+- Judge quickstart: clone the repo, `npm ci`, `npm run verify`
+  (read-only live check), `npm test`, `USDC_ISSUER=demo npm start`.
+  AGENTS.md in the repo maps every claim to where judges can confirm
+  it, lists the only two env vars (PORT, USDC_ISSUER), and states the
+  honesty rules. CI runs Node + contract tests on every push.
 - 41 Node unit tests + 8+8 Soroban contract tests + live smoke
   scripts (`npm run smoke:v2`, `smoke:v3`, `smoke:v6`, `smoke:v7`) that re-run the
   whole lifecycle against testnet, `npm run verify` for one-command
@@ -148,8 +154,12 @@ both contracts in one command.
 - **Dispute flow + product polish (v7)** — full arbiter dispute UX/API:
   arbiter co-signs with the winning party, destination forced to the
   winner (arbiter can never pay themselves), wrong-party co-sign
-  rejected. Proven both outcomes on testnet: freelancer-wins release
-  tx `fdb670b0…`, client-wins refund tx `8f1b54ad…` (`npm run smoke:v7`).
+  rejected before submission. Proven both outcomes on testnet,
+  re-run 2026-12-15 (`npm run smoke:v7`, SMOKE V7 PASS):
+  freelancer-wins release
+  https://stellar.expert/explorer/testnet/tx/2f5a5e77c2887f239181d2061f3bc760c87b68ba232979c2ab1bfb91e42fa411
+  client-wins refund
+  https://stellar.expert/explorer/testnet/tx/2515be02b808c465736f4bd6818c647c0b3fc972818635ada59fa06bcf6c78ea
   Plus milestone templates (50/30/20, 30/70, thirds, quarters,
   stroop-exact), escrow dashboard with proof links, SSRF-safe webhook
   delivery (https public hosts only), and a mainnet-readiness dry-run
@@ -158,7 +168,8 @@ both contracts in one command.
   amount with a 14-day clearing period; Stellar's minimum inclusion fee
   is 100 stroops (0.00001 XLM) per operation and ledgers close ~every
   5 seconds. Grand View Research values freelance platforms at
-  USD 6.4B (2025) → USD 24.2B (2033). Sources linked in README.
+  USD 6.4B (2025) → USD 24.2B (2033). Sources linked in README,
+  accessed 2026-12-14/15.
 
 ### Honest limitations
 
@@ -186,6 +197,7 @@ https://youtu.be/L1gp_shO1eY (97s, 1080p, unlisted; flow shown executed for real
 - Live demo: https://vaultwork-delta.vercel.app
 - GitHub: https://github.com/danipersonallll/vaultwork
 - Contract (testnet): CDRMF2K2RLZ4C2OFXC55UPQHLSMVQY2SOC4ZAW43LETKIOL26NQPXBN7
+- Streaming contract (testnet): CDCSEL6NNADCEO4DU3LUC4NIGMEBK3EZK4E24SYRADNJEQFWN27Z4ZDW
 
 ## Suggested tracks / categories
 

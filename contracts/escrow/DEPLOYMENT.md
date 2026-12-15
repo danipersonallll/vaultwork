@@ -1,5 +1,12 @@
 # VaultWork escrow — testnet deployment proof
 
+> **Current live instance (v2, hardened, 2026-12-14):**
+> `CDRMF2K2RLZ4C2OFXC55UPQHLSMVQY2SOC4ZAW43LETKIOL26NQPXBN7`
+> ([stellar.expert](https://stellar.expert/explorer/testnet/contract/CDRMF2K2RLZ4C2OFXC55UPQHLSMVQY2SOC4ZAW43LETKIOL26NQPXBN7)) —
+> this is the contract the live demo reads (`GET /api/contract`).
+> Details in "v2 deployment" at the bottom. The v1 instance documented
+> first below is historical proof and is no longer the live one.
+
 Deployed and exercised on **Stellar testnet** on 2026-12-13 (UTC): contract
 deployed, initialized with 3 milestones of 10 XLM each (native XLM SAC),
 funded with 30 XLM by the client, milestone 0 released to the freelancer.

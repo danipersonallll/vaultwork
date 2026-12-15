@@ -18,9 +18,9 @@ get_state()     // full state incl. vested/withdrawable/unvested
 ## Test
 
 ```bash
-cargo test   # 7 tests: vesting math, partial withdraw, double-withdraw
+cargo test   # 8 tests: vesting math, partial withdraw, double-withdraw
              # rejection, cancel split, cancel-before-start, guards,
-             # initialize validation
+             # initialize validation, hardening
 ```
 
 ## Build + deploy (testnet)

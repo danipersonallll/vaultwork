@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: VaultWork Escrow API
-  version: 6.0.0
+  version: 7.0.0
   description: |
     Milestone escrow for freelancers on Stellar (testnet demo).
     Modes: time-lock (claimable balance), approval (2-of-3 multisig),
@@ -19,7 +19,7 @@ paths:
   /api/health:
     get:
       summary: Health + supported modes
-      responses: { "200": { description: "{ok, service, version, network, modes[], usdcIssuer, contract, streamContract}", "400": { description: "JSON {error}" } } }
+      responses: { "200": { description: "{ok, version, network, modes[], usdcMode, features[], sorobanContract, streamingContract}" }, "400": { description: "JSON {error}" } }
   /api/contract:
     get:
       summary: Live state of the deployed Soroban escrow contract (testnet)
@@ -310,13 +310,61 @@ paths:
   /api/templates:
     get: { summary: Milestone templates, responses: { "200": { description: "{templates[]}" } } }
   /api/templates/split:
-    post: { summary: Stroop-exact milestone split (template or percents), responses: { "200": { description: "{milestones[]}" }, "400": { description: "JSON {error}" } } }
+    post:
+      summary: Stroop-exact milestone split (template or percents)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount: { type: string, example: "100" }
+                template: { type: string, example: standard-50-30-20, description: "One of standard-50-30-20, deposit-30-70, equal-thirds, four-stage" }
+                percents: { type: array, items: { type: integer }, example: [50, 30, 20], description: "Alternative to template; must sum to 100" }
+      responses: { "200": { description: "{template, total, milestones[{percent, amount}]} — amounts sum exactly to total" }, "400": { description: "JSON {error}" } }
   /api/mainnet/readiness:
     get: { summary: Mainnet config dry-run (validated, NOT enabled), responses: { "200": { description: "{ready, enabled:false, checks[]}" } } }
   /api/webhooks/test:
-    post: { summary: SSRF-safe webhook test delivery (https public host only), responses: { "200": { description: "{delivered, status, host}" }, "400": { description: "JSON {error}" } } }
+    post:
+      summary: SSRF-safe webhook test delivery (https public host only; private/loopback IPs rejected)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string, example: "https://example.com/hook" }
+                payload: { type: object, description: "Optional JSON payload; a VaultWork test event is sent by default" }
+      responses: { "200": { description: "{delivered, status, host}" }, "400": { description: "JSON {error} — non-https, private IP, or unreachable host" } }
   /api/escrows/multisig/{account}/dispute/resolve:
-    post: { summary: Arbiter dispute resolution (arbiter + winner co-sign, destination forced to winner), responses: { "200": { description: "{dispute, winner, txHash}" }, "400": { description: "JSON {error}" } } }
+    post:
+      summary: Arbiter dispute resolution (arbiter + winner co-sign, destination forced to winner; arbiter can never pay themselves)
+      parameters:
+        - { name: account, in: path, required: true, schema: { type: string }, description: "Escrow account (G...)" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [outcome, parties, signerSecrets, amount]
+              properties:
+                outcome: { type: string, enum: [release, refund], description: "release = freelancer wins, refund = client wins" }
+                parties:
+                  type: object
+                  required: [client, freelancer, arbiter]
+                  properties:
+                    client: { type: string, example: "G..." }
+                    freelancer: { type: string, example: "G..." }
+                    arbiter: { type: string, example: "G..." }
+                signerSecrets: { type: array, items: { type: string }, description: "Exactly [arbiterSecret, winnerSecret] on testnet; wrong-party co-signs are rejected before submission" }
+                amount: { type: string, example: "100" }
+                asset: { $ref: "#/components/schemas/Asset" }
+      responses: { "200": { description: "{dispute, outcome, winner, txHash}" }, "400": { description: "JSON {error} — missing arbiter, wrong winner, or ledger rejection" } }
 components:
   schemas:
     Asset:

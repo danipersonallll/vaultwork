@@ -8,6 +8,29 @@
 
 *Verify it yourself in one command: `npm run verify` — checks the live demo, both Soroban contracts, streaming vesting ticking, FX quote and agent run. Full lifecycle proof: `npm run smoke:v6` / `npm run smoke:v7`.*
 
+## For judges — verify every claim in minutes
+
+```bash
+git clone https://github.com/danipersonallll/vaultwork.git && cd vaultwork
+npm ci
+npm run verify        # read-only check of the LIVE demo + both contracts
+npm test              # 41 offline unit tests (no network, no secrets)
+USDC_ISSUER=demo npm start   # full UI (EN/ID) + API at localhost:3000, zero accounts needed
+```
+
+| Claim | Where to confirm it |
+|---|---|
+| It runs | Live demo above; `GET /api/health` (version 7, testnet, 4 modes); `npm run verify` |
+| Nobody can take the money alone | Solo release rejected `tx_bad_auth` and both dispute outcomes, full hashes in [DEMO.md](DEMO.md) (v2, v6, v7 sections); re-run `npm run smoke:v7` |
+| Real Soroban contracts | Escrow `CDRMF2K2RLZ4C2OFXC55UPQHLSMVQY2SOC4ZAW43LETKIOL26NQPXBN7` and streaming `CDCSEL6NNADCEO4DU3LUC4NIGMEBK3EZK4E24SYRADNJEQFWN27Z4ZDW` on [stellar.expert testnet](https://stellar.expert/explorer/testnet/contract/CDRMF2K2RLZ4C2OFXC55UPQHLSMVQY2SOC4ZAW43LETKIOL26NQPXBN7); live state `GET /api/contract`, `GET /api/stream`; source + 8+8 tests in `contracts/` |
+| Who it is for / why Stellar | "Why this, why Stellar" below — every figure sourced and dated |
+| Code quality | 41 Node tests + 8+8 contract tests, CI on every push (`.github/workflows/ci.yml`), [openapi.yaml](openapi.yaml), [AGENTS.md](AGENTS.md) |
+| What is mocked / unfinished | "Honest limitations" below — demo-mode USDC is a labeled test asset, the agent delivery check is simulated, mainnet is **not** enabled |
+
+Environment variables are only `PORT` (default 3000) and `USDC_ISSUER`
+(default Circle testnet USDC; `demo` = runtime-issued test asset).
+No secrets, database, or API keys. Full details: [AGENTS.md](AGENTS.md).
+
 **The problem.** Freelancers and microtask workers — especially in
 Indonesia and other emerging markets — routinely deliver work and then
 get stiffed: the client ghosts, delays, or "forgets" to pay. Asking for
@@ -51,7 +74,7 @@ flowchart LR
 | Best for | Most gigs, ongoing work | Fixed-date deliverables, agent-to-human tasks |
 
 **Soroban contract mode** — a real Rust escrow contract
-([contracts/escrow](contracts/escrow), 7 unit tests) deployed on testnet:
+([contracts/escrow](contracts/escrow), 8 unit tests) deployed on testnet:
 [`CDRMF2K2RLZ4C2OFXC55UPQHLSMVQY2SOC4ZAW43LETKIOL26NQPXBN7`](https://stellar.expert/explorer/testnet/contract/CDRMF2K2RLZ4C2OFXC55UPQHLSMVQY2SOC4ZAW43LETKIOL26NQPXBN7).
 `initialize / fund / approve_release / refund / dispute_resolve` with
 milestone state and events; funded with 30 XLM, milestone 1 released
@@ -60,7 +83,7 @@ state: `GET /api/contract` and the contract card in the demo UI. Full
 proof: [contracts/escrow/DEPLOYMENT.md](contracts/escrow/DEPLOYMENT.md).
 
 **Streaming milestone mode** — a second Soroban contract
-([contracts/streaming](contracts/streaming), 7 unit tests) where funds
+([contracts/streaming](contracts/streaming), 8 unit tests) where funds
 **vest linearly per second**: the freelancer withdraws the vested
 amount at any moment, the client can cancel but only the *unvested*
 remainder comes back. Proven on testnet three ways: a 60 XLM/120s
@@ -93,8 +116,9 @@ dispute. `POST /api/evidence`, read back `GET /api/evidence/:account`.
 actually receives: XLM→USDC via Horizon **mainnet** strict-send path
 finding (read-only; testnet books quote fantasy prices, so we don't
 use them) plus an IDR estimate from the ECB reference rate. No
-mainnet transaction is ever sent. Example at time of writing:
-100 XLM ≈ 12.39 USDC ≈ Rp227,800.
+mainnet transaction is ever sent. Example checked 2026-12-15 against the live demo:
+100 XLM ≈ 11.88 USDC ≈ Rp218,821 (IDR is a labeled estimate;
+the quote moves with the market — `GET /api/fx?amount=100` for now).
 
 All modes support **XLM and USDC**. The USDC issuer is configurable
 via `USDC_ISSUER` and **defaults to Circle's official testnet USDC**
@@ -145,7 +169,7 @@ curl -s -X POST localhost:3000/api/escrows/multisig/G.../release \
   "asset": {"code": "USDC", "issuer": "G..."}}'
 ```
 
-## Why this, why Stellar (sourced numbers)
+## Why this, why Stellar (sourced numbers, accessed 2026-12-14/15)
 
 | | Platform escrow today | VaultWork on Stellar |
 |---|---|---|
@@ -205,13 +229,15 @@ no secrets or database.
 ```bash
 npm install
 npm start            # demo UI (EN/ID) + API on http://localhost:3000
-npm test             # 37 offline unit tests (+ 8+8 Soroban contract tests: cd contracts/escrow && cargo test; cd ../streaming && cargo test)
+npm test             # 41 offline unit tests (+ 8+8 Soroban contract tests: cd contracts/escrow && cargo test; cd ../streaming && cargo test)
 npm run smoke        # v1 live proof: time-lock create/claim + reclaim
 npm run smoke:v2     # v2 live proof: multisig + USDC + milestones
 npm run smoke:v3     # v3 live proof: wallet-sign XDR flow, proof links,
                      # receipts, Circle USDC trustline (boots the server)
-npm run smoke:v6` / `npm run smoke:v7     # v6 live proof: wallet-as-client atomic escrow (XLM+USDC),
+npm run smoke:v6     # v6 live proof: wallet-as-client atomic escrow (XLM+USDC),
                      # evidence anchoring, solo-release rejection
+npm run smoke:v7     # v7 live proof: arbiter dispute both outcomes, templates,
+                     # webhook SSRF guard, mainnet-readiness dry-run
 npm run verify       # one-command judge check of the LIVE demo (read-only)
 USDC_ISSUER=demo npm start   # zero-account demo dollars
 ```
@@ -232,7 +258,11 @@ reputation receipt after settlement.
 - `src/proof.js` — shareable proof-of-funds + reputation receipts.
 - `src/wallet.js` — wallet-as-client atomic escrow build, Friendbot
   wallet funding, trustline XDR, evidence anchoring (manageData hash).
+- `src/v7.js` — dispute winner guard, milestone templates, SSRF-safe
+  webhook delivery, mainnet-readiness dry-run (not enabled).
 - `scripts/verify.mjs` — one-command live verification for judges.
+- `AGENTS.md` — judge/agent quickstart, env vars, proof map, honesty rules.
+- `.github/workflows/ci.yml` — Node + contract tests on every push/PR.
 - `src/soroban.js` — live state of the deployed Soroban escrow contract
   via RPC simulation (`GET /api/contract`).
 - `contracts/escrow/` — Soroban escrow contract (Rust + soroban-sdk),
@@ -257,8 +287,12 @@ single-signer theft rejected (`tx_bad_auth`), 50/30 XLM milestones
 early-released, 20 XLM arbiter refund; 250 USDC dispute release;
 75 USDC time-lock claim; v3 wallet-co-signed 60 USDC milestone release
 with proof link + reputation receipt, wallet-signed claim, and a real
-trustline to Circle's testnet USDC issuer. All hashes and accounts:
-[DEMO.md](DEMO.md).
+trustline to Circle's testnet USDC issuer. Re-run 2026-12-15:
+arbiter dispute resolved both ways on testnet — freelancer-wins
+release [`2f5a5e77…`](https://stellar.expert/explorer/testnet/tx/2f5a5e77c2887f239181d2061f3bc760c87b68ba232979c2ab1bfb91e42fa411),
+client-wins refund [`2515be02…`](https://stellar.expert/explorer/testnet/tx/2515be02b808c465736f4bd6818c647c0b3fc972818635ada59fa06bcf6c78ea),
+dispute without the arbiter rejected before submission. All hashes
+and accounts: [DEMO.md](DEMO.md).
 
 ## Honest limitations
 

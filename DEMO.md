@@ -155,9 +155,9 @@ Run 2026-12-14 (WIB), all real Stellar testnet transactions.
 
 Wasm `8fef26394e6ac1fbbcbf756e23d62c8d8d5e5603ee207d40dbeb49f8edf79307`,
 upload tx `596deb4e03a2c1d48fb167fbd6c4a436b20b0db2b4e2dff630b913d789cf56b5`.
-Full log: `contracts/streaming/DEPLOYMENT.md`. 7 cargo tests pass
-(vesting math, partial withdraw, double-withdraw rejection, cancel
-split, cancel-before-start, guards, initialize validation).
+Full log: `contracts/streaming/DEPLOYMENT.md`. Cargo tests: 7 at
+deployment, 8 after the 2026-12-14 hardening redeploy (adds the
+hardening test; same for the escrow contract).
 
 - **Proof stream** `CBV467EBT2HCW2PIVMGYAR2AVJHOLQJU7EKCARHCG4ZTS4DSBFTV73ZH`
   — 60 XLM over 120s: initialize `bc2be8bd…`, fund `8a48ed9c…`,
@@ -224,3 +224,35 @@ Freighter wallet (signs locally, exactly what Freighter does on-device):
   `GCOLK57YJ3UXOCJLHIKRO5VYTXJAHKBW55TVER7JUDQORAXRS77QYZTR` tx
   `5b7b4f91ddf59c83d52e254ae50c41e52b1a8c9cb0a891f5de1f1d4b76938be6`,
   proof showed 250.0000000 USDC locked.
+
+### v7 — arbiter dispute flow, both outcomes (re-run 2026-12-15)
+
+`npm run smoke:v7` against Stellar testnet (local server,
+`USDC_ISSUER=demo`, Friendbot-funded throwaway accounts). All
+assertions passed:
+
+- Milestone template 50/30/20 split exact in stroops ✔
+- Mainnet-readiness dry-run: `ready: true`, `enabled: false` ✔
+- Webhook SSRF guard: `https://127.0.0.1/hook` rejected (private IP) ✔
+- Dispute escrow 1: `GDZXBBXNAE27Z5QOIMKN43UA7O6U74POOS22IWD2QWZT3MQBE5YDB336`
+  (100 XLM approval escrow); delivery evidence anchored and read back ✔
+- Dispute resolve **without the arbiter** (client+freelancer):
+  rejected before submission ✔
+- Freelancer wins: arbiter+freelancer release 100 XLM, destination
+  forced to the freelancer —
+  [`2f5a5e77c2887f239181d2061f3bc760c87b68ba232979c2ab1bfb91e42fa411`](https://stellar.expert/explorer/testnet/tx/2f5a5e77c2887f239181d2061f3bc760c87b68ba232979c2ab1bfb91e42fa411)
+- Client wins: arbiter+client refund 40 XLM from a second escrow —
+  [`2515be02b808c465736f4bd6818c647c0b3fc972818635ada59fa06bcf6c78ea`](https://stellar.expert/explorer/testnet/tx/2515be02b808c465736f4bd6818c647c0b3fc972818635ada59fa06bcf6c78ea)
+
+`SMOKE V7 PASS`. The arbiter can never pay themselves: the dispute
+endpoint forces the destination to the winning party and rejects
+wrong-party co-signs (see `src/v7.js`, `test/v7.test.js`).
+
+### Live re-check 2026-12-15
+
+`npm run verify` against https://vaultwork-delta.vercel.app — 9/9
+checks pass (health version 7, both contracts live, streaming vesting
+ticking, FX quote, recorded agent run, JSON errors, UI serves).
+FX at re-check: 100 XLM ≈ 11.88 USDC ≈ Rp218,821 (IDR labeled
+estimate, ECB rate dated 2026-12-14). Quotes move; the endpoint is
+the source of truth, not this file.

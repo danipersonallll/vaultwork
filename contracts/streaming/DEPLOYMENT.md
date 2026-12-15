@@ -1,5 +1,13 @@
 # VaultWork streaming escrow — testnet deployment proof
 
+> **Current live instance (v2, hardened, 2026-12-14):**
+> `CDCSEL6NNADCEO4DU3LUC4NIGMEBK3EZK4E24SYRADNJEQFWN27Z4ZDW`
+> ([stellar.expert](https://stellar.expert/explorer/testnet/contract/CDCSEL6NNADCEO4DU3LUC4NIGMEBK3EZK4E24SYRADNJEQFWN27Z4ZDW)) —
+> this is the stream the live demo counter reads (`GET /api/stream`).
+> Details in "v2 live stream" at the bottom. The three v1 instances
+> documented first below are historical proof (completed proof stream,
+> cancelled stream, first live stream).
+
 Deployed and exercised on **Stellar testnet** on 2026-12-14 (WIB):
 three instances of the same WASM — a completed 120-second proof
 stream, a cancelled stream proving the cancel split, and a live
@@ -64,7 +72,8 @@ vested/withdrawable tick up every second until 2027-01-12.
 
 - soroban-sdk `30.0.0`, stellar-cli `30.0.1`, rustc `1.100.1`,
   target `wasm32v1-none`
-- Unit tests: `cargo test` → **7 passed, 0 failed** (vesting math,
+- Unit tests at v1 deployment: `cargo test` → **7 passed, 0 failed**
+  (8 after the v2 hardening; vesting math,
   partial withdraw, double-withdraw rejection, cancel split,
   cancel-before-start, guards, initialize validation)
 
