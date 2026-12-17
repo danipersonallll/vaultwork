@@ -4,6 +4,8 @@
 
 **Live demo: https://vaultwork-delta.vercel.app** · **Demo video (97s): https://youtu.be/L1gp_shO1eY** · Stellar testnet, no real funds
 
+[![CI](https://github.com/danipersonallll/vaultwork/actions/workflows/ci.yml/badge.svg)](https://github.com/danipersonallll/vaultwork/actions/workflows/ci.yml)
+
 ![VaultWork demo UI](docs/ui-desktop.png)
 
 *Verify it yourself in one command: `npm run verify` — checks the live demo, both Soroban contracts, streaming vesting ticking, FX quote and agent run. Full lifecycle proof: `npm run smoke:v6` / `npm run smoke:v7`.*
