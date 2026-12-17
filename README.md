@@ -8,6 +8,8 @@
 
 ![VaultWork demo UI](docs/ui-desktop.png)
 
+<img src="docs/ui-mobile.png" alt="VaultWork on mobile" width="260">
+
 *Verify it yourself in one command: `npm run verify` — checks the live demo, both Soroban contracts, streaming vesting ticking, FX quote and agent run. Full lifecycle proof: `npm run smoke:v6` / `npm run smoke:v7`.*
 
 ## For judges — verify every claim in minutes
